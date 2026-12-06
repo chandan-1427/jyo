@@ -8,6 +8,7 @@ export type Profile = {
   locationText?: string | null;
   description?: string | null;
   avatarUrl?: string | null;
+  avatarPreset?: string | null;
   isDemo?: boolean;
   isAdmin?: boolean;
   demoExpiresAt?: string | null;

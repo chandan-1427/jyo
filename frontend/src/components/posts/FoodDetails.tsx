@@ -43,7 +43,7 @@ function useDayRange() {
 export function DietField() {
   const { register, formState: { errors } } = useFormContext<FoodDetailsValues>();
   return (
-    <fieldset aria-describedby={errors.diet ? "diet-error" : undefined}>
+    <fieldset data-field aria-describedby={errors.diet ? "diet-error" : undefined}>
       <legend className="text-sm font-medium text-fg">Veg or non-veg?</legend>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {DIETS.map((diet) => (

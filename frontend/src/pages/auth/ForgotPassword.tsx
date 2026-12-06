@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { TextLink, textLinkClass } from "@/components/ui/TextLink";
+import { Form } from "@/components/ui/Form";
 
 export default function ForgotPassword() {
   const { register, handleSubmit, reset, setError, formState: { errors } } = useZodForm(forgotPasswordSchema, {
@@ -73,7 +74,7 @@ export default function ForgotPassword() {
     >
       {error && <Notice tone="error" className="mb-5">{error}</Notice>}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <Form pending={loading} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <TextField
           label="Email"
           type="email"
@@ -86,7 +87,7 @@ export default function ForgotPassword() {
         <Button loadingLabel="Sending…" type="submit" size="lg" fullWidth loading={loading} className="mt-1">
           Send link
         </Button>
-      </form>
+      </Form>
     </AuthLayout>
   );
 }

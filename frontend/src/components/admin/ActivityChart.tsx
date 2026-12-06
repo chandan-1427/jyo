@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 
 export type ActivityDay = { date: string; posts: number; requests: number };
 
-// Checked with the dataviz palette validator against the card surface
-// (#141716, dark): lightness band, chroma, colour-blind separation and
-// contrast all pass. Identity is never colour alone: a legend names each.
+// Checked with the dataviz palette validator against the card surface in each
+// theme (the values are in index.css; dark #141716): lightness band, chroma,
+// colour-blind separation and contrast pass. Identity is never colour alone: a legend names each.
 const SERIES = [
-  { key: "posts", label: "Posts", color: "#3DA875" },
-  { key: "requests", label: "Requests", color: "#4C86E8" },
+  { key: "posts", label: "Posts", color: "var(--chart-posts)" },
+  { key: "requests", label: "Requests", color: "var(--chart-requests)" },
 ] as const;
 
 const HEIGHT = 240;

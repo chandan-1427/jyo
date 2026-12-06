@@ -24,7 +24,7 @@ export function ErrorFallback() {
         // #F2F0EC fill with #1B1A19 label text, the latter a copy-paste of the
         // old --color-background. Tokenised so the duplication can no longer
         // drift out of sync with the palette.
-        className="mt-1 inline-flex items-center justify-center text-sm font-semibold tracking-tight px-6 py-2.5 rounded-lg bg-foreground hover:bg-white active:scale-[0.97] text-background cursor-pointer transition-all duration-150 ease-out shadow-sm hover:shadow-md"
+        className="mt-1 inline-flex items-center justify-center text-sm font-semibold tracking-tight px-6 py-2.5 rounded-lg bg-foreground hover:bg-fg/90 active:scale-[0.97] text-background cursor-pointer transition-all duration-150 ease-out shadow-sm hover:shadow-md"
       >
         Reload Jyo
       </button>

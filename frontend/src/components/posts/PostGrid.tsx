@@ -11,7 +11,7 @@ export function PostGrid({ children }: { children: ReactNode }) {
 // Same shape as a PostCard, so nothing jumps when the real posts arrive.
 function PostCardSkeleton() {
   return (
-    <div className="shimmer relative rounded-2xl bg-lifted shadow-card ring-1 ring-inset ring-white/[0.08]">
+    <div className="shimmer relative rounded-2xl bg-lifted shadow-card ring-1 ring-inset ring-fg/[0.08]">
       <div className="aspect-[3/2] bg-raised" />
       <div className="px-3 pt-1.5 pb-3 sm:px-3.5 sm:pt-2 sm:pb-3.5">
         <div className="h-4 w-3/4 rounded bg-lifted-top" />

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useV2Theme } from "@/lib/theme";
 import { Logo } from "@/components/ui/Logo";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { textLinkClass } from "@/components/ui/TextLink";
 
 export const LAST_UPDATED = "9 November 2026";
@@ -47,7 +48,7 @@ export function LegalPage({ title, summary, children }: { title: string; summary
         </Link>
       </header>
 
-      <main className="mx-auto max-w-[68ch] px-4 pt-8 pb-20 sm:px-6 sm:pt-12">
+      <main className="mx-auto max-w-[68ch] px-4 pt-8 pb-12 sm:px-6 sm:pt-12">
         <h1 className="font-display text-3xl font-semibold leading-tight text-balance sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-fg-subtle">Last updated {LAST_UPDATED}</p>
 
@@ -58,6 +59,8 @@ export function LegalPage({ title, summary, children }: { title: string; summary
 
         <div className="mt-10 flex flex-col gap-10">{children}</div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

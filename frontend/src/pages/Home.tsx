@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api/api";
 import { useAuth } from "@/context/AuthContext";
 import { useV2Theme } from "@/lib/theme";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/ui/Logo";
 import { Button } from "@/components/ui/Button";
@@ -324,6 +325,7 @@ export default function Home() {
             <div>
               <Logo className="font-display text-2xl text-fg [&>span]:text-leaf" />
               <p className="mt-2 text-fg-muted">Free food sharing in Tirupati.</p>
+              <ThemeToggle className="mt-5" />
             </div>
             {/* h-8 matches the logo's line height, so on desktop the links sit
                 on the logo's centre line rather than its top edge. */}

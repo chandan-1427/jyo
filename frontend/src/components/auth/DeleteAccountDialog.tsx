@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
+import { Form } from "@/components/ui/Form";
 
 // Deleting an account asks for the password again, says briefly what happens
 // and when, and confirms once it's done, in the same place. Then
@@ -62,7 +63,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       description="Your account, posts and photos will be removed right away and permanently erased within 30 days. This can't be undone."
       onClose={onClose}
     >
-      <form onSubmit={handleSubmit(({ password }) => remove.mutate(password))} noValidate>
+      <Form pending={remove.isPending} onSubmit={handleSubmit(({ password }) => remove.mutate(password))} noValidate>
         <TextField
           label="Your password"
           type="password"
@@ -87,7 +88,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
             Delete account
           </Button>
         </div>
-      </form>
+      </Form>
     </Dialog>
   );
 }

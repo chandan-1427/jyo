@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+import { DemoIcon } from "@/components/ui/DemoIcon";
 
 function formatRemaining(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -20,6 +20,11 @@ const EDGE_PX = 16;
 const TAB_BAR_PX = 68;
 // Collapse to just the countdown after this long with no interaction.
 const IDLE_MS = 3000;
+// After a mouse leaves it, there's no reason to wait that long: the person
+// has moved on, so it folds almost at once (the fold itself still animates).
+const LEFT_MS = 350;
+// How long it takes to fade away once the demo ends.
+const LEAVE_MS = 300;
 // How far ahead (ms) a throw is projected when picking the side to snap to.
 const THROW_MS = 150;
 
@@ -78,6 +83,23 @@ export default function DemoIndicator() {
   const [remainingMs, setRemainingMs] = useState<number | null>(null);
   const [exiting, setExiting] = useState(false);
 
+  // When the demo ends it fades and shrinks away before leaving the page,
+  // instead of vanishing: `shown` keeps it rendered for LEAVE_MS after
+  // isDemo goes false. Starting a demo again brings it straight back.
+  const isDemo = !!user?.isDemo;
+  const [shown, setShown] = useState(isDemo);
+  const [wasDemo, setWasDemo] = useState(isDemo);
+  if (isDemo !== wasDemo) {
+    setWasDemo(isDemo);
+    if (isDemo) setShown(true);
+  }
+  useEffect(() => {
+    if (isDemo || !shown) return;
+    const timer = setTimeout(() => setShown(false), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [isDemo, shown]);
+  const leaving = !isDemo;
+
   useEffect(() => {
     if (!user?.isDemo || !user.demoExpiresAt) return;
 
@@ -122,13 +144,14 @@ export default function DemoIndicator() {
   const [open, setOpen] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [idleMs, setIdleMs] = useState(IDLE_MS);
 
   // Fold away after a few quiet seconds; never while it's being used.
   useEffect(() => {
     if (!open || hovered || focused || dragging || exiting) return;
-    const timer = setTimeout(() => setOpen(false), IDLE_MS);
+    const timer = setTimeout(() => setOpen(false), idleMs);
     return () => clearTimeout(timer);
-  }, [open, hovered, focused, dragging, exiting]);
+  }, [open, hovered, focused, dragging, exiting, idleMs]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     // Presses on the button are clicks, never drags.
@@ -194,6 +217,7 @@ export default function DemoIndicator() {
     // A tap (no drag) opens a folded indicator, and lets it finish any glide.
     if (!d.active) {
       setOpen(true);
+      setIdleMs(IDLE_MS);
       setSettling(true);
       setShift({ x: 0, y: 0 });
       return;
@@ -250,7 +274,7 @@ export default function DemoIndicator() {
     return () => window.removeEventListener("resize", keepInView);
   }, [keepInView]);
 
-  if (!user?.isDemo) return null;
+  if (!shown) return null;
 
   const exit = async () => {
     setExiting(true);
@@ -268,6 +292,8 @@ export default function DemoIndicator() {
       ref={ref}
       role="region"
       aria-label={time ? `Demo mode, ends in ${time}` : "Demo mode"}
+      // Leaving: not reachable or pressable while it fades.
+      inert={leaving}
       // Folded, it can be reached with Tab; focusing it opens it.
       tabIndex={open ? undefined : 0}
       onPointerDown={onPointerDown}
@@ -280,7 +306,9 @@ export default function DemoIndicator() {
         setOpen(true);
       }}
       onPointerLeave={(e) => {
-        if (e.pointerType !== "touch") setHovered(false);
+        if (e.pointerType === "touch") return;
+        setHovered(false);
+        setIdleMs(LEFT_MS);
       }}
       // Only keyboard focus counts: a mouse or touch press also focuses it,
       // and that mustn't stop it from folding away again.
@@ -288,6 +316,7 @@ export default function DemoIndicator() {
         if (!(e.target as HTMLElement).matches(":focus-visible")) return;
         setFocused(true);
         setOpen(true);
+        setIdleMs(IDLE_MS);
       }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false);
@@ -304,10 +333,12 @@ export default function DemoIndicator() {
         top === null && "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.25rem)] sm:bottom-6",
         settling && SETTLE,
         "motion-reduce:transition-none",
-        dragging ? "cursor-grabbing" : "cursor-grab"
+        dragging ? "cursor-grabbing" : "cursor-grab",
+        // scale and opacity only: `translate` belongs to dragging.
+        leaving && "scale-90 opacity-0 transition-[opacity,scale] duration-300 ease-out"
       )}
     >
-      <Sparkles className="size-[18px] shrink-0 text-leaf" aria-hidden="true" />
+      <DemoIcon className="size-[18px] shrink-0 text-leaf" />
       <Fold open={open}>
         <span className="pl-2 text-sm text-fg-muted">Ends in</span>
       </Fold>

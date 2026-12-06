@@ -1,11 +1,8 @@
-// Synthesised with Web Audio, so there are no sound files to download. On
-// touch devices only buttons and the password flip sound: phone keyboards
-// already click on every key, and the smaller controls were too much.
+// Synthesised with Web Audio, so there are no sound files to download. Text
+// fields only, and only with a mouse: phone keyboards already click on every
+// key.
 
-export type TypingSound =
-  | "key" | "digit" | "digit-delete" | "space" | "delete" | "reveal" | "conceal" | "check" | "uncheck" | "radio" | "button";
-
-const PLAYS_ON_TOUCH = new Set<TypingSound>(["button", "reveal", "conceal"]);
+export type TypingSound = "key" | "digit" | "digit-delete" | "space" | "delete";
 
 const hasMouse = () =>
   typeof window !== "undefined" &&
@@ -17,22 +14,13 @@ const hasMouse = () =>
 // per digit, like a phone keypad, would let anyone nearby hear the number.
 type Voice = { band: number; q: number; decay: number; gain: number; body: number; bodyTo?: number };
 
-const VOICES: Record<Exclude<TypingSound, "reveal" | "conceal" | "button">, Voice> = {
+const VOICES: Record<TypingSound, Voice> = {
   key: { band: 3000, q: 0.9, decay: 0.035, gain: 0.32, body: 190 },
   space: { band: 1500, q: 0.7, decay: 0.05, gain: 0.3, body: 120 },
   delete: { band: 2100, q: 1.1, decay: 0.04, gain: 0.26, body: 150 },
   digit: { band: 3900, q: 1.3, decay: 0.028, gain: 0.3, body: 240 },
   "digit-delete": { band: 2800, q: 1.3, decay: 0.032, gain: 0.26, body: 190 },
-  radio: { band: 2300, q: 0.9, decay: 0.045, gain: 0.46, body: 170, bodyTo: 1.3 },
-  check: { band: 3500, q: 1.2, decay: 0.03, gain: 0.32, body: 210, bodyTo: 1.5 },
-  uncheck: { band: 2700, q: 1.2, decay: 0.03, gain: 0.26, body: 210, bodyTo: 0.45 },
 };
-
-// Timed to the password flip's sweep.
-const FLAP: Voice = { band: 2400, q: 1.6, decay: 0.022, gain: 0.2, body: 0 };
-const FLAPS = 4;
-const FLAP_GAP = 0.03;
-const FLAP_STEP = 1.18;
 
 const MIN_GAP_MS = 18;
 
@@ -53,7 +41,7 @@ function audio() {
 }
 
 export function playTypingSound(kind: TypingSound) {
-  if (!PLAYS_ON_TOUCH.has(kind) && !hasMouse()) return;
+  if (!hasMouse()) return;
   const now = performance.now();
   if (now - lastPlayed < MIN_GAP_MS) return;
   lastPlayed = now;
@@ -65,43 +53,7 @@ export function playTypingSound(kind: TypingSound) {
   out.gain.value = 0.35;
   out.connect(ctx.destination);
 
-  if (kind === "reveal" || kind === "conceal") {
-    for (let i = 0; i < FLAPS; i++) {
-      const pitch = FLAP_STEP ** (kind === "reveal" ? i : FLAPS - 1 - i);
-      const gain = FLAP.gain * (i === FLAPS - 1 ? 1.3 : 0.8);
-      click(ctx, noise, out, t + i * FLAP_GAP, { ...FLAP, gain }, pitch * (0.97 + Math.random() * 0.06));
-    }
-    return;
-  }
-
-  if (kind === "button") {
-    press(ctx, noise, out, t);
-    return;
-  }
-
   click(ctx, noise, out, t, VOICES[kind], 0.9 + Math.random() * 0.2);
-}
-
-function press(ctx: AudioContext, noise: AudioBuffer, out: AudioNode, t: number) {
-  const base = 440 * (0.97 + Math.random() * 0.06);
-  const layers = [
-    { from: base, gain: 0.95, decay: 0.07 },
-    { from: base * 2, gain: 0.3, decay: 0.03 },
-  ];
-  for (const layer of layers) {
-    const osc = ctx.createOscillator();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(layer.from, t);
-    osc.frequency.exponentialRampToValueAtTime(layer.from * 0.5, t + 0.03);
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0, t);
-    env.gain.linearRampToValueAtTime(layer.gain, t + 0.001);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + layer.decay);
-    osc.connect(env).connect(out);
-    osc.start(t);
-    osc.stop(t + layer.decay + 0.02);
-  }
-  click(ctx, noise, out, t, { band: 3200, q: 1.4, decay: 0.012, gain: 0.5, body: 0 }, 1);
 }
 
 function click(ctx: AudioContext, noise: AudioBuffer, out: AudioNode, t: number, voice: Voice, vary: number) {

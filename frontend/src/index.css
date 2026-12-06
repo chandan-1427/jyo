@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* The timing of everything that slides in and out (see lib/motion.ts, which
+   keeps the same numbers in milliseconds for the timers that wait for them;
+   a test checks they agree). */
+:root {
+  --motion-in: 300ms;
+  --motion-out: 500ms;
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @theme {
   --font-geist: "Geist Variable", sans-serif;
   --font-inter: "Inter Variable", sans-serif;
@@ -65,9 +74,31 @@
   --color-danger-solid-top:  oklch(0.61 0.16 25);
   --color-danger-solid-deep: oklch(0.4 0.13 25);
 
-  --shadow-lift: 0 24px 48px -12px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+  /* Things that were hard-coded colours in components, so each theme can set
+     its own: the admin chart's two series, the profile banner's wash and
+     circles, and the scrollbar thumb. */
+  --chart-posts:    #3DA875;
+  --chart-requests: #4C86E8;
+  --banner-end:     oklch(0.2 0.035 160);
+  --banner-a1: oklch(0.42 0.09 158);
+  --banner-a2: oklch(0.32 0.07 158);
+  --banner-b1: oklch(0.46 0.1 158);
+  --banner-b2: oklch(0.34 0.07 158);
+  --scrollbar-thumb-idle:   rgba(255, 255, 255, 0.18);
+  --scrollbar-thumb-hover:  rgba(255, 255, 255, 0.34);
+  --scrollbar-thumb-active: rgba(255, 255, 255, 0.5);
+
+  /* The theme toggle's pill and tooltip: a surface lifted off its track. */
+  --raised-bg:     var(--color-lifted);
+  --raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 3px rgb(0 0 0 / 0.45);
+
+  /* The home hero card has its own so light mode can ease it without touching
+     the other raised surfaces. */
+  --shadow-hero: var(--shadow-lift);
+  --shadow-menu: var(--shadow-lift);
+  --shadow-lift: var(--elev-lift);
   /* Resting cards: a tight contact shadow plus a soft one below. */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 24px -10px rgb(0 0 0 / 0.55);
+  --shadow-card: var(--elev-card);
 
   --animate-enter: enter 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
   /* A chart line drawing itself in, on a path with pathLength="1". */
@@ -119,6 +150,15 @@
   }
 }
 
+/* The real values behind --shadow-lift and --shadow-card. They live outside
+   @theme on purpose: Tailwind copies a literal theme value into the utility
+   itself, so a light-mode override of the theme variable never reached
+   `shadow-lift` or `shadow-card`. Through these, it does. */
+:root {
+  --elev-lift: 0 24px 48px -12px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.35);
+  --elev-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 24px -10px rgb(0 0 0 / 0.55);
+}
+
 /* A page at least as tall as the space left on screen: below the top bar
    (--header-h, from Layout) and main's 1.5rem top padding, above main's
    bottom padding (--page-pb, from Layout, which clears the phone tab bar).
@@ -127,7 +167,7 @@
 @utility fill-screen {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--header-h, 3.5rem) - 1.5rem - var(--page-pb, 0px));
+  min-height: calc(100dvh - var(--header-h, 3.5rem) - 0.5rem - var(--page-pb, 0px));
 }
 
 /* A soft band of light sweeping across a placeholder. It moves with transform
@@ -213,6 +253,8 @@
        this the app was unconditionally dark while its native controls stayed
        light, and that mismatch gets MORE visible as the base darkens. */
     color-scheme: dark;
+    /* The light theme sets data-mode="light" on <html> (index.html's inline
+       script and lib/theme.ts); its tokens are at the end of this file. */
 
     /* No `scroll-behavior: smooth` — Lenis (SmoothScroll.tsx) owns smoothing,
        and the two fight over programmatic scrolls. */
@@ -224,7 +266,7 @@
 
     /* The track matches the page so only the thumb is visible. */
     --scrollbar-track: var(--color-background);
-    --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+    --scrollbar-thumb: var(--scrollbar-thumb-idle);
     transition: --scrollbar-thumb 150ms ease-out;
   }
 
@@ -252,8 +294,8 @@
     border: 2px solid var(--scrollbar-track);
     border-radius: 999px;
   }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.34); }
-  ::-webkit-scrollbar-thumb:active { background: rgba(255, 255, 255, 0.5); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+  ::-webkit-scrollbar-thumb:active { background: var(--scrollbar-thumb-active); }
   ::-webkit-scrollbar-button { display: none; }
 
   /* The thumb hides while idle and shows while scrolling or when the pointer
@@ -324,4 +366,213 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .live-caret { animation: none; }
+}
+
+/* ── Light theme ──────────────────────────────────────────────────────────
+   The same token names as the dark palette above, so components don't know
+   which theme is on. Same cool green-grey hue (165) and the same fill steps
+   instead of borders: canvas is the darkest surface, raised and lifted get
+   lighter, and depth comes from the shadows. Contrast ratios are against
+   `canvas`, #EAEFEC; each also clears 4.5:1 on raised and lifted. */
+html[data-mode="light"] {
+  color-scheme: light;
+
+  --color-canvas:    #EAEFEC;
+  --color-raised:    #F4F7F5;
+  --color-lifted:    #FFFFFF;
+  --color-border:        #D3DBD6;
+  --color-border-strong: #B4BFB8;
+  --color-fg:        #101513; /* 15.9:1 */
+  --color-fg-muted:  #3F4B45; /*  7.8:1, body copy */
+  --color-fg-subtle: #56635C; /*  5.4:1, metadata */
+  --color-leaf:      #17744A; /*  5.0:1; text on a leaf fill is canvas, 5.0:1 */
+  --color-danger:    #B3302F; /*  5.3:1 */
+  /* The primary button's green and the solid red already carry white text at
+     5:1 or more, so they stay as they are. */
+  --color-lifted-top: oklch(1 0 0);
+  --admin-shell: linear-gradient(to bottom in oklab, oklch(0.94 0.008 165), oklch(0.9 0.01 165));
+  --admin-panel: linear-gradient(160deg in oklab, oklch(0.975 0.004 165), oklch(0.955 0.006 165) 60%);
+
+  --chart-posts:    #1F8A5B; /* 3.7:1 on canvas; lines and dots need 3:1 */
+  --chart-requests: #2F6BD1; /* 4.4:1 */
+  --banner-end:     oklch(0.9 0.04 160);
+  --banner-a1: oklch(0.78 0.1 158);
+  --banner-a2: oklch(0.86 0.07 158);
+  --banner-b1: oklch(0.74 0.1 158);
+  --banner-b2: oklch(0.84 0.07 158);
+  --scrollbar-thumb-idle:   rgba(16, 21, 19, 0.28);
+  --scrollbar-thumb-hover:  rgba(16, 21, 19, 0.45);
+  --scrollbar-thumb-active: rgba(16, 21, 19, 0.6);
+
+  --raised-shadow: 0 0 0 1px rgb(16 40 28 / 0.07), 0 1px 2px rgb(16 40 28 / 0.05);
+  --shadow-hero: var(--shadow-menu);
+  --shadow-menu: 0 4px 10px -8px rgb(16 40 28 / 0.05), 0 1px 2px rgb(16 40 28 / 0.03);
+
+  --elev-lift: var(--shadow-menu);
+  --elev-card: var(--shadow-menu);
+}
+
+.raised {
+  background: var(--raised-bg);
+  box-shadow: var(--raised-shadow);
+}
+
+/* The theme toggle's pill stretches towards where it's going: the leading edge
+   springs out quickly, the trailing edge follows a beat later. With no
+   data-dir (first paint) or while dragging, it simply sits where it's put. */
+.theme-pill[data-dir="right"] {
+  transition: right 300ms cubic-bezier(0.3, 1.3, 0.5, 1), left 420ms cubic-bezier(0.6, 0, 0.2, 1) 40ms;
+}
+.theme-pill[data-dir="left"] {
+  transition: left 300ms cubic-bezier(0.3, 1.3, 0.5, 1), right 420ms cubic-bezier(0.6, 0, 0.2, 1) 40ms;
+}
+.theme-pill[data-dragging] {
+  transition: none;
+}
+.icon-fill {
+  transition: fill-opacity 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-pill,
+  .theme-pill[data-dir] {
+    transition: none;
+  }
+}
+
+/* While the theme changes, nothing else animates its colours, so the page
+   changes in one frame and hover transitions don't fire underneath. The
+   toggle's own pill and icons keep theirs. */
+html.theme-switching *:not(.theme-pill):not(.icon-fill),
+html.theme-switching *:not(.theme-pill):not(.icon-fill)::before,
+html.theme-switching *:not(.theme-pill):not(.icon-fill)::after {
+  transition: none !important;
+}
+
+/* The settings panel's dimmed backdrop fades in with the panel and out slower
+   as it leaves. data-closing is set by SettingsPanel; the durations match its
+   slide (300ms in, 500ms out). */
+.settings-panel::backdrop {
+  opacity: 1;
+  transition: opacity var(--motion-in) ease-out;
+  @starting-style {
+    opacity: 0;
+  }
+}
+.settings-panel[data-closing]::backdrop {
+  opacity: 0;
+  transition-duration: var(--motion-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-panel::backdrop {
+    transition: none;
+  }
+}
+
+/* A form being sent (see Form): its fields (marked data-field) fade back and
+   their controls show the blocked cursor instead of the pointer or text
+   cursor they usually have. Unlayered, so it wins over the utility classes.
+   The fade eases both ways, so the form doesn't flash when it unlocks. */
+.form-lock [data-field] {
+  transition: opacity 150ms ease-out;
+}
+.form-lock:disabled [data-field] {
+  opacity: 0.8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-lock [data-field] {
+    transition: none;
+  }
+}
+.form-lock:disabled :is(input, textarea, select, button, label, [role="button"]) {
+  cursor: not-allowed;
+}
+
+/* The tick on a success screen: a solid disc pops in (a touch past full size,
+   then settles), then the tick draws itself on a path with pathLength="1".
+   The text under it follows (set inline). Nothing animates with reduced
+   motion: the finished tick is simply there. */
+.success-disc {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: disc-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.draw-tick {
+  stroke-dasharray: 1;
+  animation: draw 400ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+}
+@keyframes disc-in {
+  from { opacity: 0; transform: scale(0.5); }
+  65% { opacity: 1; transform: scale(1.06); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .success-disc,
+  .draw-tick {
+    animation: none;
+  }
+}
+
+/* A page arriving after a navigation: a short slide in from the side it sits
+   on in the navbar. Only the new page animates (the old one is already gone),
+   and `backwards` fill leaves no transform behind, which would otherwise make
+   the page a containing block for fixed descendants like dialogs. */
+@keyframes page-in-right {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+@keyframes page-in-left {
+  from {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+.page-in-right {
+  animation: page-in-right var(--motion-in) var(--ease-settle) backwards;
+}
+.page-in-left {
+  animation: page-in-left var(--motion-in) var(--ease-settle) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-in-right,
+  .page-in-left {
+    animation: none;
+  }
+}
+
+/* The thank-you mark: the heart swells in, beats once more, a ring spreads
+   from it, and small hearts drift up and fade. Nothing moves with reduced
+   motion. */
+.thanks-heart {
+  transform-origin: center;
+  animation: heart-beat 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.thanks-ring {
+  animation: heart-ring 800ms ease-out 150ms both;
+}
+.thanks-floater {
+  opacity: 0;
+  animation: heart-float 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes heart-beat {
+  from { opacity: 0; transform: scale(0.3); }
+  35% { opacity: 1; transform: scale(1.15); }
+  55% { transform: scale(0.95); }
+  75% { transform: scale(1.08); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes heart-ring {
+  from { opacity: 0.7; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+@keyframes heart-float {
+  from { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  25% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thanks-heart { animation: none; }
+  .thanks-ring,
+  .thanks-floater { display: none; }
 }

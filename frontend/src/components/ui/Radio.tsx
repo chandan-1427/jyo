@@ -1,17 +1,12 @@
 import type { ComponentProps } from "react";
-import { playTypingSound } from "@/lib/typingSounds";
 
 // For a choice card: the surrounding <label> styles itself with `has-[:checked]:`.
-export function Radio({ onChange, ...input }: Omit<ComponentProps<"input">, "type" | "className">) {
+export function Radio(input: Omit<ComponentProps<"input">, "type" | "className">) {
   return (
     <>
       <input
         type="radio"
         className="peer sr-only"
-        onChange={(event) => {
-          playTypingSound("radio");
-          onChange?.(event);
-        }}
         {...input}
       />
       <span

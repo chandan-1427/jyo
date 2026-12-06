@@ -2,6 +2,7 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAnchoredPopover } from "@/lib/useAnchoredPopover";
+import { popoverSlideClasses } from "@/lib/motion";
 
 interface SelectMenuProps<T extends string> {
   // Names the menu for screen readers, e.g. "Show requests".
@@ -22,7 +23,7 @@ interface SelectMenuProps<T extends string> {
 // many choices for a row of buttons. The button matches a text field, so it
 // lines up beside a search box. The menu opens in the top layer and keeps
 // itself on screen (useAnchoredPopover); Escape or a click outside closes
-// it. Arrow keys, Home and End move through the options.
+// it. It slides and fades in and out like the rest of the app (lib/motion.ts). Arrow keys, Home and End move through the options.
 export function SelectMenu<T extends string>({ label, options, value, onChange, icon, compact, className }: SelectMenuProps<T>) {
   const id = useId();
   const menuId = `${id}-menu`;
@@ -99,8 +100,9 @@ export function SelectMenu<T extends string>({ label, options, value, onChange, 
         style={{ inset: "auto" }}
         className={cn(
           "fixed m-0 w-max max-w-[calc(100vw-1rem)] rounded-2xl bg-raised p-1.5 text-fg shadow-lift ring-1 ring-inset ring-fg/[0.08]",
-          "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none starting:scale-95 starting:opacity-0",
-          placement === "below" ? "origin-top" : "origin-bottom"
+          // Slides in from the side it opens away from, and back out slower:
+          // the app's one in-and-out motion (lib/motion.ts).
+          popoverSlideClasses(placement === "below" ? "top" : "bottom")
         )}
       >
         {options.map((option, i) => {

@@ -24,7 +24,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { ContactButtons, SharePhoneSetting } from "@/components/posts/PhoneShare";
 import { NotificationPrompt } from "@/components/posts/NotificationPrompt";
-import { ReportBlockActions } from "@/components/posts/ReportBlock";
+import { Reveal } from "@/components/ui/Reveal";
+import { ReportBlockActions, ReportBlockMenu } from "@/components/posts/ReportBlock";
 import { PickedUpButton, ShareButton } from "@/components/posts/ShareAndThanks";
 
 type PostDetailData = {
@@ -68,9 +69,17 @@ const STATUS_TAG: Partial<Record<FoodPost["status"], string>> = {
 
 const TAG = "rounded-md bg-lifted px-2 py-1 text-xs font-medium";
 
-function Panel({ children }: { children: ReactNode }) {
+// A boxed group of actions and messages. `plain` drops the box, for when the
+// only thing in it is the one button and its note.
+function Panel({ children, plain }: { children: ReactNode; plain?: boolean }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-raised p-5 shadow-card ring-1 ring-inset ring-fg/[0.06]">
+    <section
+      className={
+        plain
+          ? "flex flex-col gap-4"
+          : "flex flex-col gap-4 rounded-2xl bg-raised p-5 shadow-card ring-1 ring-inset ring-fg/[0.06]"
+      }
+    >
       {children}
     </section>
   );
@@ -113,53 +122,76 @@ function MapsButton({ lat, lng }: { lat: number; lng: number }) {
   );
 }
 
-function VisitorPanel({
+type MyRequestOf = PostDetailData["myRequest"];
+
+// Your own request is still waiting: say so (not "someone has already
+// asked"), and let you take it back.
+function WaitingPanel({ post, myRequest }: { post: Post; myRequest: NonNullable<MyRequestOf> }) {
+  const queryClient = useQueryClient();
+  const [cancelling, setCancelling] = useState(false);
+
+  return (
+    <Panel>
+      <Notice>
+        {myRequest.answerBy
+          ? `You asked for this. They have until ${formatTime(new Date(myRequest.answerBy))} to answer, and you'll get a notification either way.`
+          : "You asked for this. Waiting for their answer; you'll get a notification either way."}
+      </Notice>
+      <Button variant="outline" fullWidth onClick={() => setCancelling(true)} iconLeft={<X className="size-4" aria-hidden="true" />}>
+        Cancel request
+      </Button>
+      {cancelling && (
+        <ConfirmDialog
+          title="Cancel your request?"
+          description="They won't see your request any more, and others can ask for it. You can ask again while it's still open."
+          confirmLabel="Cancel request"
+          busyLabel="Cancelling…"
+          tone="danger"
+          onConfirm={async () => {
+            try {
+              await apiFetch(`/requests/${myRequest.id}/cancel`, { method: "POST" });
+            } finally {
+              queryClient.invalidateQueries({ queryKey: ["posts", post.id] });
+              queryClient.invalidateQueries({ queryKey: ["requests", "mine"] });
+            }
+          }}
+          onClose={() => setCancelling(false)}
+        />
+      )}
+    </Panel>
+  );
+}
+
+// The waiting card slides in when you ask and out when you cancel (or they
+// answer) — Reveal, like the settings panel — while the request button
+// takes its place. `held` keeps the request the card was showing, so it
+// still reads right while it leaves.
+function VisitorPanel(props: { post: Post; myRequest: MyRequestOf; onRequest: () => void }) {
+  const waiting =
+    props.myRequest?.status === "pending" && props.post.status === "pending_approval" ? props.myRequest : null;
+  const [held, setHeld] = useState(waiting);
+  if (waiting && waiting !== held) setHeld(waiting);
+
+  return (
+    <div>
+      <Reveal show={!!waiting} gap="">
+        {held && <WaitingPanel post={props.post} myRequest={held} />}
+      </Reveal>
+      {!waiting && <VisitorActions {...props} />}
+    </div>
+  );
+}
+
+function VisitorActions({
   post,
   myRequest,
   onRequest,
 }: {
   post: Post;
-  myRequest: PostDetailData["myRequest"];
+  myRequest: MyRequestOf;
   onRequest: () => void;
 }) {
-  const queryClient = useQueryClient();
-  const [cancelling, setCancelling] = useState(false);
   const { status } = post;
-
-  // Their own request is still waiting: say so (not "someone has already
-  // asked"), and let them take it back.
-  if (myRequest?.status === "pending" && status === "pending_approval") {
-    return (
-      <Panel>
-        <Notice>
-          {myRequest.answerBy
-            ? `You asked for this. They have until ${formatTime(new Date(myRequest.answerBy))} to answer, and you'll get a notification either way.`
-            : "You asked for this. Waiting for their answer; you'll get a notification either way."}
-        </Notice>
-        <Button variant="outline" fullWidth onClick={() => setCancelling(true)} iconLeft={<X className="size-4" aria-hidden="true" />}>
-          Cancel request
-        </Button>
-        {cancelling && (
-          <ConfirmDialog
-            title="Cancel your request?"
-            description="They won't see your request any more, and others can ask for it. You can ask again while it's still open."
-            confirmLabel="Cancel request"
-            busyLabel="Cancelling…"
-            tone="danger"
-            onConfirm={async () => {
-              try {
-                await apiFetch(`/requests/${myRequest.id}/cancel`, { method: "POST" });
-              } finally {
-                queryClient.invalidateQueries({ queryKey: ["posts", post.id] });
-                queryClient.invalidateQueries({ queryKey: ["requests", "mine"] });
-              }
-            }}
-            onClose={() => setCancelling(false)}
-          />
-        )}
-      </Panel>
-    );
-  }
 
   // The API refuses a new request from someone marked as not turning up.
   if (status === "open" && myRequest?.status === "missed") {
@@ -173,7 +205,7 @@ function VisitorPanel({
 
   if (status === "open") {
     return (
-      <Panel>
+      <Panel plain>
         {/* Asking again after a "no" is allowed, but they should know. */}
         {myRequest?.status === "rejected" && <Notice>They declined your last request for this.</Notice>}
         {myRequest?.status === "withdrawn" && <Notice>You said you couldn't make it last time. You can ask again.</Notice>}
@@ -182,8 +214,7 @@ function VisitorPanel({
           Request pickup
         </Button>
         <p className="text-sm leading-relaxed text-fg-muted">
-          You'll send your name, a selfie and how soon you can get there. Once the person sharing approves,
-          you'll see the exact pickup spot.
+          Once the person sharing approves, you'll see the exact pickup spot.
         </p>
       </Panel>
     );
@@ -657,15 +688,21 @@ export default function PostDetail() {
   const statusTag = STATUS_TAG[post.status];
   const spot = pickupSpotText(post.status, isPoster, isApprovedPicker);
   const food = foodSummary(post);
+  const canShare = (post.status === "open" || post.status === "pending_approval") && !post.isDemo;
+  const canReport = !isPoster && !post.isDemo;
 
   return (
     <div className="text-fg">
-      {back}
-
       <div className="grid items-start gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
-        <ImageViewer src={post.photoUrl} alt={post.title} placeholder={<UtensilsCrossed />} className="shadow-card" />
+        {/* From md up the left half, Back and the photo, stays put while the
+            details scroll past it, just below the floating navbar. */}
+        <div className="md:sticky md:top-[calc(var(--header-h)+0.5rem)]">
+          {back}
+          <ImageViewer src={post.photoUrl} alt={post.title} placeholder={<UtensilsCrossed />} className="shadow-card" />
+        </div>
 
-        <div className="flex flex-col gap-6">
+        {/* md:mt-11 is Back's height and margin, so the details start level with the photo. */}
+        <div className="flex flex-col gap-6 md:mt-11">
           <header>
             {(statusTag || post.isDemo) && (
               <div className="mb-3 flex gap-1.5">
@@ -673,7 +710,23 @@ export default function PostDetail() {
                 {post.isDemo && <span className={`${TAG} text-leaf`}>Demo</span>}
               </div>
             )}
-            <h1 className="font-display text-3xl font-semibold leading-tight text-balance sm:text-4xl">{post.title}</h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="min-w-0 font-display text-3xl font-semibold leading-tight text-balance sm:text-4xl">{post.title}</h1>
+              {/* Share, and a ⋮ menu with Report and Block, at the end of the
+                  title row. Neither shows on a demo sample; you can't report
+                  or block yourself. */}
+              {(canShare || canReport) && (
+                <div className="flex shrink-0 items-center gap-1">
+                  {canShare && <ShareButton postId={post.id} title={post.title} />}
+                  {canReport && (
+                    <ReportBlockMenu
+                      target={{ kind: "post", id: post.id }}
+                      onBlocked={() => navigate("/feed", { replace: true })}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
             {post.description && (
               <p className="mt-3 leading-relaxed text-pretty whitespace-pre-line text-fg-muted">{post.description}</p>
             )}
@@ -723,15 +776,6 @@ export default function PostDetail() {
             <VisitorPanel post={post} myRequest={data.myRequest} onRequest={() => setRequesting(true)} />
           )}
 
-          {(post.status === "open" || post.status === "pending_approval") && !post.isDemo && (
-            <div>
-              <ShareButton postId={post.id} title={post.title} />
-            </div>
-          )}
-
-          {!isPoster && !post.isDemo && (
-            <ReportBlockActions target={{ kind: "post", id: post.id }} onBlocked={() => navigate("/feed", { replace: true })} />
-          )}
 
           {isPoster && (post.status === "open" || post.status === "pending_approval") && !post.isDemo && (
             <NotificationPrompt reason="Get an alert the moment someone asks for this. You'll have 15 minutes to answer." />

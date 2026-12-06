@@ -17,14 +17,14 @@ export function BannerPattern() {
     >
       <defs>
         <radialGradient id={`${id}-a`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stopColor="oklch(0.42 0.09 158)" stopOpacity="0.55" />
-          <stop offset="70%" stopColor="oklch(0.32 0.07 158)" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="oklch(0.32 0.07 158)" stopOpacity="0" />
+          <stop offset="0%" style={{ stopColor: "var(--banner-a1)" }} stopOpacity="0.55" />
+          <stop offset="70%" style={{ stopColor: "var(--banner-a2)" }} stopOpacity="0.35" />
+          <stop offset="100%" style={{ stopColor: "var(--banner-a2)" }} stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}-b`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stopColor="oklch(0.46 0.1 158)" stopOpacity="0.5" />
-          <stop offset="75%" stopColor="oklch(0.34 0.07 158)" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="oklch(0.34 0.07 158)" stopOpacity="0" />
+          <stop offset="0%" style={{ stopColor: "var(--banner-b1)" }} stopOpacity="0.5" />
+          <stop offset="75%" style={{ stopColor: "var(--banner-b2)" }} stopOpacity="0.3" />
+          <stop offset="100%" style={{ stopColor: "var(--banner-b2)" }} stopOpacity="0" />
         </radialGradient>
         {/* Fades the whole pattern out towards the left, so it never sits
             behind the text. */}

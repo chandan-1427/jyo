@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { Check, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { playTypingSound } from "@/lib/typingSounds";
 
 const MARK =
   "pointer-events-none size-3.5 scale-50 text-canvas opacity-0 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none";
@@ -34,10 +33,7 @@ export function Checkbox({ label, indeterminate = false, className, onChange, ..
           "checked:bg-leaf checked:ring-leaf indeterminate:bg-leaf indeterminate:ring-leaf",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
         )}
-        onChange={(event) => {
-          playTypingSound(event.target.checked ? "check" : "uncheck");
-          onChange?.(event);
-        }}
+        onChange={onChange}
         {...input}
       />
       <Check strokeWidth={3} className={cn(MARK, "relative peer-checked:scale-100 peer-checked:opacity-100")} aria-hidden="true" />
@@ -47,7 +43,7 @@ export function Checkbox({ label, indeterminate = false, className, onChange, ..
 
   if (!label) return box;
   return (
-    <label className={cn("inline-flex cursor-pointer select-none items-center gap-2 text-sm font-medium text-fg", className)}>
+    <label data-field className={cn("inline-flex cursor-pointer select-none items-center gap-2 text-sm font-medium text-fg", className)}>
       {box}
       {label}
     </label>

@@ -5,7 +5,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware } from "../middleware/auth.js";
 import { deleteFile, type Bucket } from "../lib/storage.js";
 import { deleteAccountLimiter, uploadLimiter, userLimiter } from "../middleware/limiters.js";
-import { deleteAccountSchema, updateProfileSchema } from "../lib/validation.js";
+import { chooseAvatarSchema, deleteAccountSchema, updateProfileSchema } from "../lib/validation.js";
 import { verifyPassword } from "../lib/passwords.js";
 import { endSession } from "../lib/session.js";
 import { deleteAccount, PICKUP_IN_PROGRESS } from "../lib/domain/deleteAccount.js";
@@ -27,6 +27,7 @@ const profileColumns = {
   locationText: users.locationText,
   description: users.description,
   avatarUrl: users.avatarUrl,
+  avatarPreset: users.avatarPreset,
   isDemo: users.isDemo,
   demoExpiresAt: users.demoExpiresAt,
   createdAt: users.createdAt,
@@ -131,7 +132,7 @@ userRoutes.post(
 
     const [updatedUser] = await db
       .update(users)
-      .set({ avatarUrl: url })
+      .set({ avatarUrl: url, avatarPreset: null })
       .where(eq(users.id, userId))
       .returning(profileColumns);
 
@@ -150,6 +151,35 @@ userRoutes.post(
   }
 );
 
+// --- Choose a default avatar ---
+// Replaces any uploaded photo: the picture is one of ours, drawn by the app,
+// so there's nothing to store but its id.
+userRoutes.patch("/me/avatar", async (c) => {
+  const { userId } = c.get("user");
+  const parsed = await parseJsonBody(c, chooseAvatarSchema);
+  if (!parsed.ok) return parsed.response;
+
+  const [previous] = await db
+    .select({ avatarUrl: users.avatarUrl })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  const [updatedUser] = await db
+    .update(users)
+    .set({ avatarPreset: parsed.data.preset, avatarUrl: null })
+    .where(eq(users.id, userId))
+    .returning(profileColumns);
+
+  if (!updatedUser) return userGone(c);
+
+  if (previous?.avatarUrl) {
+    await deleteFile(previous.avatarUrl, "avatars");
+  }
+
+  return c.json({ message: "Avatar updated", user: updatedUser });
+});
+
 // --- Remove own avatar ---
 userRoutes.delete("/me/avatar", async (c) => {
   const { userId } = c.get("user");
@@ -162,7 +192,7 @@ userRoutes.delete("/me/avatar", async (c) => {
 
   const [updatedUser] = await db
     .update(users)
-    .set({ avatarUrl: null })
+    .set({ avatarUrl: null, avatarPreset: null })
     .where(eq(users.id, userId))
     .returning(profileColumns);
 

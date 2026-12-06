@@ -64,7 +64,7 @@ export function PickupPreview({ animate }: Props) {
 
         <div
           className={cn(
-            "absolute inset-x-0 bottom-0 ml-6 rounded-3xl bg-lifted/55 p-4 shadow-lift ring-1 ring-inset ring-fg/[0.1] backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(0))]:bg-lifted [@media(prefers-reduced-transparency:reduce)]:bg-lifted sm:ml-14",
+            "absolute inset-x-0 bottom-0 ml-6 rounded-3xl bg-lifted/55 p-4 shadow-hero ring-1 ring-inset ring-fg/[0.1] backdrop-blur-xl backdrop-saturate-150 supports-[not(backdrop-filter:blur(0))]:bg-lifted [@media(prefers-reduced-transparency:reduce)]:bg-lifted sm:ml-14",
             request.className
           )}
           style={request.style}
