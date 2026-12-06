@@ -53,6 +53,17 @@
       })();
     </script>
 
+    <!-- The page's background, painted from this tag alone: the stylesheet
+         and script are still downloading on a cold start, and until something
+         paints, a home-screen app keeps showing its launch screen. These two
+         colours are the canvas in src/index.css and the manifest's
+         background_color, so the hand-off from the launch screen is one
+         unbroken colour, and the logo intro starts on it. -->
+    <style>
+      html { background: #0C0E0D; }
+      html[data-mode="light"] { background: #EAEFEC; }
+    </style>
+
     <!-- Pages on the redesigned v2 palette (see src/lib/theme.ts). Set before
          first paint so they don't flash the old background while the bundle
          loads. Grows as pages move over; removed once all have. -->
