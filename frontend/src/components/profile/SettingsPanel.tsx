@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLenis } from "lenis/react";
-import { ArrowUpRight, BellRing, CircleQuestionMark, Mail, ScrollText, Shield, ShieldCheck, SunMoon, Trash2, UserRound, X } from "lucide-react";
+import { ArrowUpRight, BellRing, CircleQuestionMark, Download, MapPin, Mail, ScrollText, Shield, ShieldCheck, SunMoon, Trash2, UserRound, X } from "lucide-react";
 import { FaGithub, FaInstagram } from "react-icons/fa";
 import { OUT_MS } from "@/lib/motion";
+import { promptInstall, useCanInstall } from "@/lib/installPrompt";
+import { isAppleMobile, isInstalled } from "@/lib/push";
+import { hasGeolocation, useLocationPermission } from "@/lib/useLocationPermission";
 import { Button } from "@/components/ui/Button";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -71,6 +74,12 @@ export function SettingsPanel({
   const lenis = useLenis();
   const [closing, setClosing] = useState(false);
   const exitTimer = useRef(0);
+  const canInstall = useCanInstall();
+  const location = useLocationPermission();
+  // iPhones have no install button to press, only Share then Add to Home
+  // Screen. In development the row always shows, with what the browser said,
+  // so the install flow can be checked again and again.
+  const showInstall = !isInstalled() && (canInstall || isAppleMobile() || import.meta.env.DEV);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -136,6 +145,50 @@ export function SettingsPanel({
               </Section>
             )}
           </NotificationSetting>
+
+          {showInstall && (
+            <Section
+              icon={<Download />}
+              title="Install app"
+              description={
+                canInstall
+                  ? "Open Jyo from your home screen, like any other app."
+                  : isAppleMobile()
+                    ? "Tap Share, then Add to Home Screen."
+                    : "The browser hasn't offered to install Jyo (shown in development only)."
+              }
+              action={
+                canInstall && (
+                  <Button size="sm" onClick={() => void promptInstall()}>
+                    Install
+                  </Button>
+                )
+              }
+            />
+          )}
+
+          {hasGeolocation() && (
+            <Section
+              icon={<MapPin />}
+              title="Location"
+              description={
+                location.error ??
+                (location.state === "granted"
+                  ? "Allowed. Jyo uses it to show food near you."
+                  : location.state === "denied"
+                    ? "Blocked for Jyo in this browser. Open the site settings next to the address bar, allow Location, then reload."
+                    : "Jyo uses it to show food near you.")
+              }
+              action={
+                location.state !== "granted" &&
+                location.state !== "denied" && (
+                  <Button size="sm" loading={location.asking} loadingLabel="Asking…" onClick={location.ask}>
+                    Allow
+                  </Button>
+                )
+              }
+            />
+          )}
 
           <Section icon={<SunMoon className="size-6!" />} title="Appearance" action={<ThemeToggle className="bg-canvas" />} />
 
