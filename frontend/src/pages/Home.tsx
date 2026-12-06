@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { PickupPreview } from "@/components/home/PickupPreview";
 import { Faq, type FaqEntry } from "@/components/home/Faq";
 import { Rise } from "@/components/home/Rise";
+import { INTRO_HOLD_MS, LogoIntro } from "@/components/home/LogoIntro";
 import { ApproveArt, CollectArt, PostArt, TiffinArt } from "@/components/home/Illustrations";
 import {
   AlertVisual,
@@ -148,8 +149,13 @@ const INTRO_KEY = "jyo:home-intro";
 
 // The hero's entrance is a first-impression flourish, so it plays once per
 // session. Coming back to this page shows it instantly.
+//
+// While developing, open the page as /?intro to play it on every load, so it
+// can be checked again and again without clearing session storage. The check
+// is behind import.meta.env.DEV, so it is removed from production builds.
 function useFirstVisit() {
   const [first] = useState(() => {
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("intro")) return true;
     try {
       return sessionStorage.getItem(INTRO_KEY) === null;
     } catch {
@@ -233,17 +239,23 @@ export default function Home() {
   useV2Theme();
   const { user, loading } = useAuth();
   const firstVisit = useFirstVisit();
+  const [introOver, setIntroOver] = useState(false);
+  // The centred logo plays on a first visit, unless motion is reduced; the
+  // hero's entrance then waits for it.
+  const playIntro = firstVisit && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lead = playIntro ? INTRO_HOLD_MS : 0;
 
   if (loading) return null;
   if (user) return <Navigate to="/feed" replace />;
 
   const enter = (step: number): { className?: string; style?: CSSProperties } =>
     firstVisit
-      ? { className: "motion-safe:animate-enter", style: { animationDelay: `${step * 90}ms` } }
+      ? { className: "motion-safe:animate-enter", style: { animationDelay: `${lead + step * 90}ms` } }
       : {};
 
   return (
     <div className="min-h-screen bg-canvas text-fg">
+      {playIntro && !introOver && <LogoIntro onDone={() => setIntroOver(true)} />}
       <SiteHeader />
 
       <main>
@@ -287,7 +299,7 @@ export default function Home() {
 
           <div className="lg:col-span-5">
             <div className="mx-auto max-w-md lg:mt-4">
-              <PickupPreview animate={firstVisit} />
+              <PickupPreview animate={firstVisit} startAt={lead} />
             </div>
           </div>
         </section>
