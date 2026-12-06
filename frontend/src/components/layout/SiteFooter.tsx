@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 // header [04: novelty is an exclamation mark].
 export function SiteFooter() {
   return (
-    <footer className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-start px-4 py-3 sm:px-6">
+    <footer className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-end px-4 py-3 sm:justify-start sm:px-6">
       <ThemeToggle />
     </footer>
   );

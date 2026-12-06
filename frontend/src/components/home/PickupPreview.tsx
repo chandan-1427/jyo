@@ -27,7 +27,13 @@ export function PickupPreview({ animate }: Props) {
 
   return (
     <figure>
-      <div aria-hidden="true" className="relative isolate pb-28 sm:pb-24">
+      {/* A frame around the whole picture, so it reads as a demonstration and
+          not as a live post someone could take. */}
+      <div
+        aria-hidden="true"
+        className="overflow-hidden rounded-[2.5rem] bg-fg/[0.03] p-4 ring-1 ring-inset ring-fg/[0.07]"
+      >
+      <div className="relative isolate pb-28 sm:pb-24">
         {/* The light the glass catches: a soft glow in the accent, behind the
             lower half where the request card sits. */}
         <div className="pointer-events-none absolute -inset-x-8 top-1/3 -bottom-10 -z-10 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-leaf)_32%,transparent),transparent)] blur-2xl" />
@@ -72,11 +78,11 @@ export function PickupPreview({ animate }: Props) {
           {/* A faint highlight along the top edge, where light would catch glass. */}
           <span className="pointer-events-none absolute inset-0 rounded-3xl shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]" />
           <div className="relative flex items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-leaf font-display text-[15px] font-semibold text-canvas">
-              RK
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-leaf pt-2 font-display text-[17px] leading-none font-semibold text-canvas">
+              AK
             </span>
             <div className="min-w-0">
-              <p className="font-medium text-fg">Rahul K. wants this food</p>
+              <p className="font-medium text-fg">Akhil K. wants this food</p>
               <p className="text-sm text-fg-muted">Selfie added. Will come in 15 minutes.</p>
             </div>
           </div>
@@ -86,13 +92,11 @@ export function PickupPreview({ animate }: Props) {
           </div>
         </div>
       </div>
+      </div>
 
-      <figcaption className="mt-4 text-sm text-fg-subtle">
-        <span className="sr-only">
-          Example: Anjali posts sweet pongal for pickup from 7 to 9 pm. Rahul asks for it. She can
-          approve or reject him.{" "}
-        </span>
-        Example: someone asks for your food, and you decide.
+      <figcaption className="sr-only">
+        Example: Anjali posts sweet pongal for pickup from 7 to 9 pm. Akhil asks for it. She can
+        approve or reject him.
       </figcaption>
     </figure>
   );
