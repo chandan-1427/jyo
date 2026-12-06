@@ -8,10 +8,10 @@ import { apiFetch } from "@/lib/api/api";
 // - off / on: whether this browser gets Jyo's notifications.
 export type PushState = "unsupported" | "needs-install" | "blocked" | "off" | "on";
 
-const isAppleMobile = () =>
+export const isAppleMobile = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-const isInstalled = () =>
+export const isInstalled = () =>
   window.matchMedia?.("(display-mode: standalone)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
