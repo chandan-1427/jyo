@@ -114,11 +114,11 @@ export function NotificationSetting({
   return children({
     action:
       state === "on" ? (
-        <Button variant="outline" onClick={() => disable.mutate()} loading={disable.isPending}>
+        <Button variant="outline" className="min-w-28" onClick={() => disable.mutate()} loading={disable.isPending}>
           Turn off
         </Button>
       ) : (
-        <Button onClick={() => enable.mutate()} loading={enable.isPending}>
+        <Button className="min-w-28" onClick={() => enable.mutate()} loading={enable.isPending}>
           Turn on
         </Button>
       ),
