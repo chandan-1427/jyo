@@ -34,6 +34,7 @@ import { DeleteAccountDialog } from "@/components/auth/DeleteAccountDialog";
 import { BannerPattern } from "@/components/profile/BannerPattern";
 import { BlockedPeople } from "@/components/profile/BlockedPeople";
 import { DemoModeCard } from "@/components/profile/DemoModeCard";
+import { InstallCard } from "@/components/profile/InstallCard";
 import { PopupMenu } from "@/components/ui/PopupMenu";
 import { PhotoPositionDialog } from "@/components/profile/PhotoPositionDialog";
 import { SettingsPanel } from "@/components/profile/SettingsPanel";
@@ -351,7 +352,10 @@ export default function Profile() {
           rows, and the smaller cards sit at their own height on the
           right, stacked from the top, rather than stretching to match. */}
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <DemoModeCard isDemo={profile?.isDemo} className="lg:col-start-2 lg:row-start-1 lg:self-start" />
+        <div className="grid gap-6 lg:col-start-2 lg:row-start-1 lg:self-start">
+          <DemoModeCard isDemo={profile?.isDemo} />
+          <InstallCard />
+        </div>
 
         <Card
           title="Personal information"

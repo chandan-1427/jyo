@@ -13,6 +13,7 @@ export function Card({
   description,
   icon,
   action,
+  inlineAction,
   footer,
   footerClassName,
   children,
@@ -22,6 +23,9 @@ export function Card({
   description?: ReactNode;
   icon?: ReactNode;
   action?: ReactNode;
+  // Keep the action in the title's row on a narrow screen, with the
+  // description wrapping beside it, instead of dropping under the text.
+  inlineAction?: boolean;
   footer?: ReactNode;
   // For a footer that only some screens need, so it doesn't leave an empty
   // ruled row on the others.
@@ -39,7 +43,13 @@ export function Card({
       <div className={cn("flex-1 p-6 sm:p-7", icon && "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4")}>
         {icon && <span className="mt-0.5 text-leaf [&>svg]:size-6" aria-hidden="true">{icon}</span>}
         <div>
-          <div className={cn("flex flex-wrap justify-between gap-x-4 gap-y-3", description ? "items-start" : "items-center")}>
+          <div
+            className={cn(
+              "flex justify-between gap-x-4 gap-y-3",
+              !inlineAction && "flex-wrap",
+              description ? "items-start" : "items-center"
+            )}
+          >
             <div className="min-w-0">
               <h2 className="font-display text-xl font-semibold">{title}</h2>
               {description && <p className="mt-1.5 leading-relaxed text-fg-muted">{description}</p>}
