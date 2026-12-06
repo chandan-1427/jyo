@@ -118,7 +118,7 @@ export default function Feed() {
   // stops that from masking the locationError branch below forever.
   if (locating || (!!coords && postsLoading && !outOfRegion)) {
     return (
-      <div className="relative isolate text-fg">
+      <div className="fill-screen relative isolate text-fg">
         <FeedIllustration />
         {heading}
         <PostGridSkeleton />
@@ -128,7 +128,7 @@ export default function Feed() {
 
   if (locationError) {
     return (
-      <div className="relative isolate text-fg">
+      <div className="fill-screen relative isolate text-fg">
         <FeedIllustration />
         {heading}
         <EmptyState
@@ -145,7 +145,7 @@ export default function Feed() {
 
   if (outOfRegion) {
     return (
-      <div className="relative isolate text-fg">
+      <div className="fill-screen relative isolate text-fg">
         <FeedIllustration />
         {heading}
         <OutOfRegionCard />
@@ -154,7 +154,7 @@ export default function Feed() {
   }
 
   return (
-    <div className="relative isolate text-fg">
+    <div className="fill-screen relative isolate text-fg">
       <FeedIllustration />
       {heading}
       <div className="mb-6 flex flex-wrap items-center justify-end gap-2">

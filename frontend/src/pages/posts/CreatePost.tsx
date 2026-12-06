@@ -151,7 +151,7 @@ export default function CreatePost() {
   // and the API refuses it. The API still enforces it either way.
   if (coords && !user?.isDemo && !isWithinTirupati(coords.lat, coords.lng)) {
     return (
-      <div className="text-fg">
+      <div className="fill-screen text-fg">
         <h1 className="sr-only">Post food</h1>
         <OutOfRegionCard />
       </div>

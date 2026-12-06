@@ -21,6 +21,8 @@ type Props = {
   // screens, which have none); ticking it is how picking starts. Once active,
   // a click anywhere on the card toggles it instead of opening it.
   selection?: { active: boolean; selected: boolean; onToggle: () => void };
+  // A film of grain over the text area's background (My posts, My requests).
+  grain?: boolean;
 };
 
 const TAG = "rounded-md bg-canvas/85 px-2 py-1 text-xs font-medium backdrop-blur-sm";
@@ -29,9 +31,9 @@ const TAG = "rounded-md bg-canvas/85 px-2 py-1 text-xs font-medium backdrop-blur
 // the 44px a finger needs.
 const HIT_AREA = "after:absolute after:-inset-1.5";
 
-// Starts at the card colour, so it meets the wave without a seam, and darkens
-// slightly towards the bottom, but only halfway to the next step down, so the
-// card never fades into the page. Hover shifts both ends up a step.
+// Starts at the card colour and darkens slightly towards the bottom, but only
+// halfway to the next step down, so the card never fades into the page. Hover
+// shifts both ends up a step.
 const BODY_FADE =
   "bg-linear-to-b from-lifted to-[color-mix(in_oklab,var(--color-lifted),var(--color-raised)_50%)] transition-colors group-hover:from-lifted-top group-hover:to-lifted";
 
@@ -83,7 +85,7 @@ function CardPhoto({ src }: { src: string | null }) {
 // Nearly every post in the feed is open, so "Open" isn't tagged; only the
 // states that change what you'd do are: someone already asked, or it's a demo.
 // With a `status` line, that line says where the post stands instead.
-export default function PostCard({ post, status, action, selection }: Props) {
+export default function PostCard({ post, status, action, selection, grain }: Props) {
   const requestedTag = !status && post.status === "pending_approval";
   const food = foodSummary(post);
 
@@ -98,16 +100,6 @@ export default function PostCard({ post, status, action, selection }: Props) {
       >
         <div className="relative aspect-[3/2] rounded-t-2xl bg-raised">
           <CardPhoto key={post.photoUrl} src={post.photoUrl} />
-          {/* Wavy edge where the photo meets the text, filled with the card's
-              colour (and its hover colour); -bottom-px avoids a hairline seam. */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 120 12"
-            preserveAspectRatio="none"
-            className="absolute inset-x-0 -bottom-px h-3 w-full fill-lifted transition-colors group-hover:fill-lifted-top"
-          >
-            <path d="M0 6 Q6 0 12 6 T24 6 T36 6 T48 6 T60 6 T72 6 T84 6 T96 6 T108 6 T120 6 V12 H0 Z" />
-          </svg>
           {(requestedTag || post.isDemo) && (
             <div className="absolute top-2 left-2 flex gap-1.5">
               {requestedTag && <span className={cn(TAG, "text-fg")}>Requested</span>}
@@ -116,8 +108,9 @@ export default function PostCard({ post, status, action, selection }: Props) {
           )}
         </div>
 
-        {/* Less padding on top: the wave already parts the photo from the text. */}
-        <div className={cn("flex flex-1 flex-col px-3 pt-1.5 pb-3 sm:px-3.5 sm:pt-2 sm:pb-3.5", BODY_FADE)}>
+        <div className={cn("flex flex-1 flex-col px-3 pt-3 pb-3 sm:px-3.5 sm:pt-3.5 sm:pb-3.5", BODY_FADE, grain && "relative isolate")}>
+          {/* Behind the text (-z-10 inside this isolated box), over the card's colour. */}
+          {grain && <span aria-hidden="true" className="noise-overlay absolute inset-0 -z-10" />}
           <h2 className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-balance sm:text-base">
             {post.title}
           </h2>

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { cn } from "@/lib/utils";
-import { playTypingSound } from "@/lib/typingSounds";
 
 // Draws a field's text so each character can animate. The real field stays
 // underneath with its text and caret transparent (`.live-input`), so typing,
@@ -152,15 +151,8 @@ export function LiveText({ fieldRef, multiline = false, password = false, masked
     };
 
     const onInput = (event: Event) => {
-      const { inputType = "", isComposing = false, data = null } = event as InputEvent;
+      const { inputType = "", isComposing = false } = event as InputEvent;
       sync(inputType.startsWith("insert") && !isComposing);
-      const numeric = field.inputMode === "numeric" || field.inputMode === "decimal";
-      if (inputType.startsWith("delete")) playTypingSound(numeric ? "digit-delete" : "delete");
-      else if (inputType.startsWith("insert")) {
-        // No distinct space sound in a password: it would give away where the spaces are.
-        const wide = data === " " || inputType === "insertLineBreak";
-        playTypingSound(wide && !password ? "space" : numeric ? "digit" : "key");
-      }
     };
     const onFocus = () => {
       cancelAnimationFrame(frame);
@@ -213,7 +205,7 @@ export function LiveText({ fieldRef, multiline = false, password = false, masked
       el.removeEventListener("pointerup", onPointerUp);
       field.form?.removeEventListener("reset", onReset);
     };
-  }, [fieldRef, sync, password]);
+  }, [fieldRef, sync]);
 
   // Sized to the textarea's client box, which excludes its scrollbar, so
   // lines wrap at the same width.

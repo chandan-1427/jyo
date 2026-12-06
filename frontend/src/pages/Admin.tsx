@@ -1,13 +1,14 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Flag, HandHeart, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Users, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Flag, HandHeart, LayoutDashboard, Monitor, Moon, Sun, Users, UtensilsCrossed } from "lucide-react";
 import { apiFetch } from "@/lib/api/api";
 import { useAuth } from "@/context/AuthContext";
-import { useV2Theme } from "@/lib/theme";
+import { useThemePreference, useV2Theme, type ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/ui/Logo";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ActivityChart, type ActivityDay } from "@/components/admin/ActivityChart";
 import { PeopleTable, ReportsTable } from "@/components/admin/Moderation";
 import { StatCard } from "@/components/admin/StatCard";
@@ -99,7 +100,6 @@ function OverviewSection({ overview }: { overview?: Overview }) {
           value={overview?.people}
           trend={recent?.people}
           note={`${recent?.people.now ?? 0} joined in the last 30 days`}
-          detail="Demo samples left out"
         />
         <StatCard
           style={stagger(2)}
@@ -107,16 +107,14 @@ function OverviewSection({ overview }: { overview?: Overview }) {
           label="Posts, last 30 days"
           value={recent?.posts.now}
           trend={recent?.posts}
-          note={`${overview?.activePosts ?? 0} on offer or being picked up`}
-          detail={`${recent?.requests.now ?? 0} requests in the same 30 days`}
+          note={`${overview?.activePosts ?? 0} still available or waiting to be collected`}
         />
         <StatCard
           style={stagger(3)}
           icon={<HandHeart />}
           label="Meals shared"
           value={overview?.mealsShared}
-          note={`${overview?.pickups ?? 0} confirmed pickups`}
-          detail="Only pickups someone confirmed"
+          note={`From ${overview?.pickups ?? 0} pickups`}
         />
       </div>
       <ActivityCard style={stagger(4)} />
@@ -160,6 +158,45 @@ function useSidebar() {
   return [open, toggle] as const;
 }
 
+const THEME_CYCLE: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+];
+
+// The theme switch for the sidebar: the full toggle while it's open, and
+// while it's a strip of icons (too narrow for three segments) one button that
+// shows the theme and steps to the next on each press. Both stay in the page
+// and cross-fade, so nothing is added or removed while the sidebar moves.
+function SidebarTheme({ open }: { open: boolean }) {
+  const [preference, setPreference] = useThemePreference();
+  const at = THEME_CYCLE.findIndex((t) => t.value === preference);
+  const next = THEME_CYCLE[(at + 1) % THEME_CYCLE.length];
+  const { icon: Icon, label } = THEME_CYCLE[at];
+  const swap = "transition-opacity duration-200 motion-reduce:transition-none";
+  return (
+    <div className="relative h-10">
+      <div inert={!open} className={cn("absolute inset-y-0 left-2 flex items-center", swap, !open && "opacity-0")}>
+        <ThemeToggle />
+      </div>
+      <button
+        type="button"
+        inert={open}
+        onClick={() => setPreference(next.value)}
+        title={`Theme: ${label}. Switch to ${next.label}`}
+        aria-label={`Theme: ${label}. Switch to ${next.label}`}
+        className={cn(
+          "absolute inset-0 flex cursor-pointer items-center justify-center rounded-xl text-fg-muted hover:bg-fg/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-leaf",
+          swap,
+          open && "opacity-0"
+        )}
+      >
+        <Icon className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 // Jyo's admin portal: a sidebar on wide screens (collapsible to icons), a
 // section switch on phones. Its own bundle (App.tsx loads it lazily), so nobody but an admin downloads
 // it. The server refuses everyone else too; this only spares them the page.
@@ -167,6 +204,12 @@ export default function Admin() {
   useV2Theme();
   const { user } = useAuth();
   const [section, setSection] = useState<Section>("overview");
+  // Which way a switch slides: towards the section's place in the list.
+  const [shown, setShown] = useState<{ section: Section; forward: boolean | null }>({ section, forward: null });
+  if (shown.section !== section) {
+    const order = (s: Section) => SECTIONS.findIndex((x) => x.value === s);
+    setShown({ section, forward: order(section) >= order(shown.section) });
+  }
   const [sidebarOpen, toggleSidebar] = useSidebar();
   const fade = !sidebarOpen && "opacity-0";
   const { data: overview } = useQuery<Overview>({
@@ -184,14 +227,20 @@ export default function Admin() {
       style={{ "--sidebar-w": sidebarOpen ? "15rem" : "4.5rem" } as CSSProperties}
       className="min-h-dvh bg-canvas text-fg lg:grid lg:bg-(image:--admin-shell) lg:bg-fixed lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)] motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-300 motion-safe:lg:ease-[cubic-bezier(0.22,1,0.36,1)]"
     >
+      {/* Grain over the whole gradient, from the sidebar to the page's edges,
+          and under the page's own card, which comes later and is positioned.
+          Only where the gradient is (lg and up). */}
+      <span aria-hidden="true" className="noise-overlay fixed inset-0 hidden lg:block" />
+
       {/* Collapsed, it's a strip of icons. Every icon stays where it was and
           the words fade and are clipped. They stay readable to screen
           readers, and each icon names itself on hover. */}
       <aside id="admin-sidebar" className="hidden overflow-hidden lg:sticky lg:top-0 lg:block lg:h-dvh">
-        <div className="flex h-full flex-col gap-6 p-4">
-          <div className={cn("flex items-baseline gap-2 pt-1 whitespace-nowrap transition-[padding]", sidebarOpen ? "px-2" : "justify-center px-0")}>
+        <div className="relative flex h-full flex-col gap-6 p-4">
+          {/* Fixed in place, a little in from the sidebar edge: it never moves or
+              resizes as the sidebar opens and closes. */}
+          <div className="flex w-max shrink-0 items-baseline pt-1 pl-1.5 whitespace-nowrap">
             <Logo className="font-display text-2xl text-fg [&>span]:text-leaf" />
-            <span className={cn("text-sm text-fg-subtle transition-opacity", fade, !sidebarOpen && "hidden")}>Admin</span>
           </div>
           <nav aria-label="Admin" className="flex flex-col gap-1">
             {SECTIONS.map(({ value, label, icon: Icon }) => (
@@ -215,30 +264,49 @@ export default function Admin() {
                   />
                 )}
                 {value === "reports" && !!overview?.openReports && (
-                  <span className="ml-auto rounded-full bg-danger/15 px-2 text-xs font-semibold text-danger tabular-nums">
+                  <span className={cn("ml-auto shrink-0 rounded-full bg-danger/15 px-2 text-xs font-semibold whitespace-nowrap text-danger tabular-nums transition-opacity", fade)}>
                     {overview.openReports}
                   </span>
                 )}
               </button>
             ))}
           </nav>
+          <div className="mt-auto flex flex-col gap-2">
+          <SidebarTheme open={sidebarOpen} />
           <Link
             to="/feed"
             title={sidebarOpen ? undefined : "Back to Jyo"}
-            className="mt-auto flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-sm font-medium text-fg-muted transition-colors hover:bg-fg/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-leaf"
+            className="flex items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-sm font-medium text-fg-muted transition-colors hover:bg-fg/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-leaf"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
             <span className={cn("whitespace-nowrap transition-opacity", fade)}>Back to Jyo</span>
           </Link>
+          </div>
         </div>
       </aside>
 
-      <div className="min-w-0 lg:my-2 lg:mr-2 lg:min-h-[calc(100dvh-1rem)] lg:rounded-2xl lg:bg-(image:--admin-panel) lg:ring-1 lg:ring-fg/[0.06] lg:ring-inset">
+      <div className="relative min-w-0 lg:my-2 lg:mr-2 lg:min-h-[calc(100dvh-1rem)] lg:rounded-2xl lg:bg-(image:--admin-panel) lg:ring-1 lg:ring-fg/[0.06] lg:ring-inset">
+        {/* The divider between the sidebar and the page is the toggle: a thin
+            strip along its edge that shows a line and an arrow on hover or
+            focus. The arrow stays level with the middle of the screen as the
+            page scrolls. Ctrl+B does the same. */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-controls="admin-sidebar"
+          aria-expanded={sidebarOpen}
+          aria-keyshortcuts="Control+B"
+          aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
+          title={`${sidebarOpen ? "Close" : "Open"} sidebar (Ctrl+B)`}
+          className="group/rail absolute inset-y-0 -left-2.5 z-20 hidden w-5 cursor-pointer focus-visible:outline-none lg:block"
+        >
+          <span className="absolute inset-y-4 left-1/2 w-px -translate-x-1/2 bg-leaf/0 transition-colors duration-200 group-hover/rail:bg-leaf/40 group-focus-visible/rail:bg-leaf/40" />
+          <span className="sticky top-[calc(50dvh-0.875rem)] left-0 grid size-7 -translate-x-1 place-items-center rounded-full bg-raised text-fg-muted opacity-0 shadow-lift ring-1 ring-inset ring-fg/10 transition-[opacity,color] duration-200 group-hover/rail:text-fg group-hover/rail:opacity-100 group-focus-visible/rail:opacity-100 group-focus-visible/rail:ring-2 group-focus-visible/rail:ring-leaf motion-reduce:transition-none">
+            {sidebarOpen ? <ChevronLeft className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
+          </span>
+        </button>
         <header className="flex items-center justify-between gap-3 border-b border-fg/[0.06] px-4 py-3 lg:hidden">
-          <div className="flex items-baseline gap-2">
-            <Logo className="font-display text-2xl text-fg [&>span]:text-leaf" />
-            <span className="text-sm text-fg-subtle">Admin</span>
-          </div>
+          <Logo className="font-display text-2xl text-fg [&>span]:text-leaf" />
           <Link to="/feed" className="flex items-center gap-1.5 rounded-md text-sm font-medium text-fg-muted hover:text-fg">
             <ArrowLeft className="size-4" aria-hidden="true" />
             Back to Jyo
@@ -246,19 +314,7 @@ export default function Admin() {
         </header>
 
         <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-controls="admin-sidebar"
-              aria-expanded={sidebarOpen}
-              aria-keyshortcuts="Control+B"
-              title={`${sidebarOpen ? "Close" : "Open"} sidebar (Ctrl+B)`}
-              className="-ml-2 hidden size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-fg/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-leaf lg:flex"
-            >
-              {sidebarOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
-              <span className="sr-only">Sidebar</span>
-            </button>
+          <div className="flex items-center gap-3 lg:hidden">
             <SegmentedControl
               label="Section"
               options={SECTIONS.map((s) => ({
@@ -267,12 +323,15 @@ export default function Admin() {
               }))}
               value={section}
               onChange={setSection}
-              className="lg:hidden"
             />
           </div>
           <h1 className="sr-only">Admin: {current.label}</h1>
 
-          <div key={section} className={cn(section !== "overview" && "motion-safe:animate-enter")}>
+          <div
+            key={section}
+            // Overview's cards arrive one by one themselves.
+            className={cn(section !== "overview" && shown.forward !== null && (shown.forward ? "page-in-right" : "page-in-left"))}
+          >
             {section === "overview" && <OverviewSection overview={overview} />}
             {section === "reports" && <ReportsTable />}
             {section === "people" && <PeopleTable suspendedCount={overview?.suspended} />}

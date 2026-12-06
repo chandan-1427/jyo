@@ -116,6 +116,7 @@ export default function MyPosts() {
     <PostCard
       key={post.id}
       post={post}
+      grain
       status={statusOf(post)}
       // Ended posts can be picked for deleting, on the Ended filter: ticking a
       // card's box (shown on hover) starts selecting, with it picked.
@@ -210,9 +211,9 @@ export default function MyPosts() {
 
   return (
     <div className="fill-screen text-fg">
-      {/* No visible title: the nav already says which page this is. Screen
-          readers still get one to land on. */}
-      <h1 className="sr-only">My posts</h1>
+      {/* On phones the page name leads, above the search; from sm up the nav
+          already says which page this is, so it is for screen readers only. */}
+      <h1 className="mb-4 font-display text-2xl font-semibold sm:sr-only sm:m-0">My posts</h1>
       {list.total > 0 && (
         // One line, all 44px tall, at the right on wider screens. On phones
         // the filter and Post food shrink to icons so the search keeps room.
