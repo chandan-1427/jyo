@@ -58,6 +58,9 @@ export const users = pgTable("users", {
   locationText: text("location_text"),
   description:  text("description"),
   avatarUrl:    text("avatar_url"),
+  // The default avatar they picked instead of uploading a photo (an id from
+  // lib/avatarPresets.ts). Null: none picked, the app draws one from the id.
+  avatarPreset: text("avatar_preset"),
   emailVerified:      boolean("email_verified").notNull().default(false),
   // When this person agreed to the Terms and Privacy Policy (and confirmed
   // they're 18 or older) at sign-up, and which version. Null for accounts

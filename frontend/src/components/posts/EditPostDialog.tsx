@@ -15,6 +15,7 @@ import { Notice } from "../ui/Notice";
 import { PhotoField } from "../ui/PhotoField";
 import { DateTimeField } from "../ui/DateTimeField";
 import { ContainerCheckbox, FoodDetailsFields, type FoodDetailsValues } from "./FoodDetails";
+import { Form } from "@/components/ui/Form";
 
 type EditValues = FoodDetailsValues & {
   title: string;
@@ -85,7 +86,7 @@ export function EditPostDialog({ post, onClose }: { post: FoodPost; onClose: () 
       {error && <Notice tone="error" className="mb-5">{error}</Notice>}
 
       <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <Form pending={save.isPending} onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         {/* The current photo stays unless a new one is chosen. */}
         <PhotoField
           emptyText="Add a photo"
@@ -142,7 +143,7 @@ export function EditPostDialog({ post, onClose }: { post: FoodPost; onClose: () 
         <Button loadingLabel="Saving…" type="submit" size="lg" fullWidth loading={save.isPending} disabled={!isDirty}>
           Save changes
         </Button>
-      </form>
+      </Form>
       </FormProvider>
     </Dialog>
   );

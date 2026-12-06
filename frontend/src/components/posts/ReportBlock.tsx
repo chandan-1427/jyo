@@ -13,6 +13,9 @@ import { Checkbox } from "../ui/Checkbox";
 import { Notice } from "../ui/Notice";
 import { Radio } from "../ui/Radio";
 import { TextAreaField } from "../ui/TextField";
+import { Form } from "@/components/ui/Form";
+import { EllipsisVertical } from "lucide-react";
+import { PopupMenu } from "@/components/ui/PopupMenu";
 
 const who = (target: SafetyTarget) => (target.kind === "post" ? "the person sharing this" : target.name);
 
@@ -57,8 +60,8 @@ function ReportDialog({ target, onClose, onBlocked }: { target: SafetyTarget; on
       onClose={onClose}
     >
       {error && <Notice tone="error" className="mb-4">{error}</Notice>}
-      <form onSubmit={handleSubmit((v) => send.mutate(v))} noValidate className="flex flex-col gap-5">
-        <fieldset aria-describedby={errors.reason ? "reason-error" : undefined}>
+      <Form pending={send.isPending} onSubmit={handleSubmit((v) => send.mutate(v))} noValidate className="flex flex-col gap-5">
+        <fieldset data-field aria-describedby={errors.reason ? "reason-error" : undefined}>
           <legend className="text-sm font-medium text-fg">What's wrong?</legend>
           <div className="mt-2 flex flex-col gap-2">
             {reasons.map((r) => (
@@ -105,27 +108,31 @@ function ReportDialog({ target, onClose, onBlocked }: { target: SafetyTarget; on
             Send report
           </Button>
         </div>
-      </form>
+      </Form>
     </Dialog>
   );
 }
 
-// Quiet Report and Block actions, kept apart from a page's main buttons.
-export function ReportBlockActions({ target, onBlocked }: { target: SafetyTarget; onBlocked: () => void }) {
+type Open = "report" | "block" | null;
+
+// The report form and the block confirmation, shown for whichever is open.
+function SafetyDialogs({
+  target,
+  open,
+  onClose,
+  onBlocked,
+}: {
+  target: SafetyTarget;
+  open: Open;
+  onClose: () => void;
+  onBlocked: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState<"report" | "block" | null>(null);
   const name = who(target);
 
   return (
-    <div className="flex flex-wrap gap-1">
-      <Button variant="ghost" size="sm" onClick={() => setOpen("report")} iconLeft={<Flag className="size-3.5" aria-hidden="true" />}>
-        Report
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => setOpen("block")} iconLeft={<Ban className="size-3.5" aria-hidden="true" />}>
-        Block
-      </Button>
-
-      {open === "report" && <ReportDialog target={target} onClose={() => setOpen(null)} onBlocked={onBlocked} />}
+    <>
+      {open === "report" && <ReportDialog target={target} onClose={onClose} onBlocked={onBlocked} />}
       {open === "block" && (
         <ConfirmDialog
           title={target.kind === "post" ? "Block the person sharing this?" : `Block ${target.name}?`}
@@ -140,9 +147,59 @@ export function ReportBlockActions({ target, onBlocked }: { target: SafetyTarget
             queryClient.invalidateQueries({ queryKey: ["requests", "mine"] });
             onBlocked();
           }}
-          onClose={() => setOpen(null)}
+          onClose={onClose}
         />
       )}
+    </>
+  );
+}
+
+// Quiet Report and Block actions, kept apart from a page's main buttons.
+export function ReportBlockActions({ target, onBlocked }: { target: SafetyTarget; onBlocked: () => void }) {
+  const [open, setOpen] = useState<Open>(null);
+
+  return (
+    <div className="flex flex-wrap gap-1">
+      <Button variant="ghost" size="sm" onClick={() => setOpen("report")} iconLeft={<Flag className="size-3.5" aria-hidden="true" />}>
+        Report
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => setOpen("block")} iconLeft={<Ban className="size-3.5" aria-hidden="true" />}>
+        Block
+      </Button>
+      <SafetyDialogs target={target} open={open} onClose={() => setOpen(null)} onBlocked={onBlocked} />
     </div>
+  );
+}
+
+// The same two actions behind a ⋮ button, for a header where two more
+// buttons would crowd the title. Block is red, as the more serious one.
+export function ReportBlockMenu({ target, onBlocked }: { target: SafetyTarget; onBlocked: () => void }) {
+  const [open, setOpen] = useState<Open>(null);
+
+  return (
+    <>
+      <PopupMenu
+        placement="below-end"
+        items={[
+          { label: "Report", icon: <Flag />, onSelect: () => setOpen("report") },
+          { label: "Block", icon: <Ban />, onSelect: () => setOpen("block"), danger: true },
+        ]}
+        trigger={({ ref, open, toggle, menuId }) => (
+          <button
+            ref={ref}
+            type="button"
+            onClick={toggle}
+            aria-label="More actions"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={menuId}
+            className="grid size-10 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-fg/5 hover:text-fg aria-expanded:text-fg focus-visible:outline-2 focus-visible:outline-leaf"
+          >
+            <EllipsisVertical className="size-5" aria-hidden="true" />
+          </button>
+        )}
+      />
+      <SafetyDialogs target={target} open={open} onClose={() => setOpen(null)} onBlocked={onBlocked} />
+    </>
   );
 }

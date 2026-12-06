@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ListFilter, MapPinOff, Plus, Sparkles } from "lucide-react";
+import { ListFilter, MapPinOff, Plus } from "lucide-react";
 import { apiFetch } from "@/lib/api/api";
 import { getCurrentLocation, type Coords } from "@/lib/location/location";
 import { isWithinTirupati } from "@/lib/location/geofence";
@@ -13,6 +13,7 @@ import { FeedIllustration } from "@/components/posts/FeedIllustration";
 import { EmptyPlateIllustration } from "@/components/posts/EmptyPlateIllustration";
 import { PostGrid, PostGridSkeleton } from "@/components/posts/PostGrid";
 import { Button } from "@/components/ui/Button";
+import { DemoIcon } from "@/components/ui/DemoIcon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { SelectMenu } from "@/components/ui/SelectMenu";
@@ -102,7 +103,7 @@ export default function Feed() {
       variant="secondary"
       onClick={handleStartDemo}
       loading={startingDemo}
-      iconLeft={<Sparkles className="size-4 text-leaf" aria-hidden="true" />}
+      iconLeft={<DemoIcon className="size-4 text-leaf" />}
     >
       {startingDemo ? "Starting…" : "Try the demo"}
     </Button>

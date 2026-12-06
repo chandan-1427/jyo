@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useV2Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
 type IconTone = "leaf" | "danger" | "muted";
 
@@ -44,6 +45,8 @@ export function AuthLayout({ title, description, icon, iconTone = "leaf", footer
           {footer && <p className="mt-6 text-center text-sm text-fg-subtle">{footer}</p>}
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

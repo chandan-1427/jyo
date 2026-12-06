@@ -19,8 +19,9 @@ import { DateTimeField } from "@/components/ui/DateTimeField";
 import { ImagePickerField } from "@/components/ui/ImagePickerField";
 import { Notice } from "@/components/ui/Notice";
 import { ContainerCheckbox, CookedAtField, DietField, ServesField, type FoodDetailsValues } from "@/components/posts/FoodDetails";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { TextAreaField, TextField } from "@/components/ui/TextField";
+import { Form } from "@/components/ui/Form";
+import { SuccessTick } from "@/components/ui/SuccessTick";
 
 type PostValues = FoodDetailsValues & {
   title: string;
@@ -83,6 +84,17 @@ export default function CreatePost() {
     fetchLocation();
   };
 
+  // Once it's posted, a tick draws itself and then the page moves on to My
+  // posts. Posting is occasional, so a moment of celebration is affordable
+  // [01 §7]; it's short, and with reduced motion the tick is just there.
+  const [posted, setPosted] = useState(false);
+  useEffect(() => {
+    if (!posted) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(() => navigate("/my-posts"), reduced ? 900 : 1800);
+    return () => clearTimeout(timer);
+  }, [posted, navigate]);
+
   const create = useMutation<unknown, Error, PostValues>({
     mutationFn: async (values) => {
       const photoUrl = await uploadPhoto(values.photo);
@@ -106,7 +118,7 @@ export default function CreatePost() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["posts"] });
-      navigate("/my-posts");
+      setPosted(true);
     },
     onError: (err) => {
       applyServerFieldErrors(err, setError, ["title", "description", "pickupWindowEnd", "diet", "servings", "cookedAt"]);
@@ -121,12 +133,26 @@ export default function CreatePost() {
   const onSubmit = handleSubmit((values) => coords && create.mutate(values));
   const now = toDateTimeInput(new Date());
 
+  if (posted) {
+    return (
+      <div role="status" className="grid min-h-[60dvh] place-items-center text-center text-fg">
+        <div className="flex flex-col items-center gap-5">
+          <SuccessTick />
+          <div className="motion-safe:animate-enter" style={{ animationDelay: "650ms" }}>
+            <h1 className="font-display text-2xl font-semibold">Your food is posted</h1>
+            <p className="mt-1.5 text-fg-muted">People nearby can ask for it now.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Checked as soon as the location is known, not after the form is filled in
   // and the API refuses it. The API still enforces it either way.
   if (coords && !user?.isDemo && !isWithinTirupati(coords.lat, coords.lng)) {
     return (
       <div className="text-fg">
-        <PageHeader title="Post food" subtitle="Share what you have with someone nearby." />
+        <h1 className="sr-only">Post food</h1>
         <OutOfRegionCard />
       </div>
     );
@@ -134,12 +160,12 @@ export default function CreatePost() {
 
   return (
     <div className="text-fg">
-      <PageHeader title="Post food" subtitle="Share what you have with someone nearby." />
+      <h1 className="sr-only">Post food</h1>
 
       {error && <Notice tone="error" className="mb-6">{error}</Notice>}
 
       <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
+      <Form pending={create.isPending} onSubmit={onSubmit} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
         <ImagePickerField
           label="Photo"
           hint="A clear photo helps people decide."
@@ -256,7 +282,7 @@ export default function CreatePost() {
             Post food
           </Button>
         </div>
-      </form>
+      </Form>
       </FormProvider>
     </div>
   );

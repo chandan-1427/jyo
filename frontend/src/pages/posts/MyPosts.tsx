@@ -51,9 +51,9 @@ const postFoodButton = (
 
 export default function MyPosts() {
   useV2Theme();
-  // Opens on Active: what still needs you (answering requests, confirming
-  // pickups) matters more than posts that have already ended.
-  const [filter, setFilter] = useState<Filter>("active");
+  // Opens on All. The list is ordered with what needs you first (answering
+  // requests, confirming pickups), so nothing urgent is buried by it.
+  const [filter, setFilter] = useState<Filter>("all");
   const [searchText, setSearchText] = useState("");
   // The picked posts waiting on the delete confirmation.
   const [confirming, setConfirming] = useState<string[] | null>(null);

@@ -39,7 +39,12 @@ const SIZES: Record<Size, string> = {
 // ledge; its hover shows a quiet fill.
 const VARIANTS: Record<Variant, string> = {
   primary: cn(DEPTH, "bg-linear-to-b from-cta-top to-cta text-white [--ledge:var(--color-cta-deep)]"),
-  secondary: cn(DEPTH, "bg-linear-to-b from-lifted-top to-lifted text-fg [--ledge:var(--color-raised)]"),
+  // In light mode the white face barely separates from the pale page, so it gets an edge.
+  secondary: cn(
+    DEPTH,
+    "bg-linear-to-b from-lifted-top to-lifted text-fg [--ledge:var(--color-raised)]",
+    "[[data-mode=light]_&]:ring-1 [[data-mode=light]_&]:ring-inset [[data-mode=light]_&]:ring-border-strong"
+  ),
   // Outlined, no fill or ledge: for the quieter half of a pair (Cancel).
   outline: "text-fg ring-1 ring-inset ring-fg/15 hover:bg-fg/5 hover:opacity-100",
   ghost: "text-fg-muted hover:bg-raised hover:text-fg hover:opacity-100",

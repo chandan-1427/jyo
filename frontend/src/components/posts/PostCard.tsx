@@ -94,7 +94,7 @@ export default function PostCard({ post, status, action, selection }: Props) {
         to={`/posts/${post.id}`}
         // A step lighter than the page (lifted, not raised) with a faint white
         // ring, so cards stand clear of the dark page without a heavy border.
-        className="group flex flex-1 flex-col overflow-hidden rounded-2xl bg-lifted shadow-card ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-lifted-top focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
+        className="group flex flex-1 flex-col overflow-hidden rounded-2xl bg-lifted shadow-card ring-1 ring-inset ring-fg/[0.08] transition-colors hover:bg-lifted-top focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
       >
         <div className="relative aspect-[3/2] rounded-t-2xl bg-raised">
           <CardPhoto key={post.photoUrl} src={post.photoUrl} />

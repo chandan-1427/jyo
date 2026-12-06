@@ -40,3 +40,8 @@ export async function removeAvatar(): Promise<Profile> {
   const data = await apiFetch("/users/me/avatar", { method: "DELETE" });
   return data.user;
 }
+
+export async function chooseAvatar(preset: string): Promise<Profile> {
+  const data = await apiFetch("/users/me/avatar", { method: "PATCH", body: JSON.stringify({ preset }) });
+  return data.user;
+}

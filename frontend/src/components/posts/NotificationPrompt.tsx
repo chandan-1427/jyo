@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BellRing, X } from "lucide-react";
 import { usePush } from "@/lib/usePush";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
+import { Reveal } from "../ui/Reveal";
 
 const DISMISSED_KEY = "jyo:notification-prompt-dismissed";
 
@@ -16,11 +17,16 @@ function wasDismissed() {
 
 // Offered at the moment it matters (just after posting or asking), never on
 // page load: people say yes far more often when they can see why.
+//
+// It slides in and out like the settings panel (Reveal). Turning notifications
+// on makes it go, and a card that's leaving must still say what it said, so
+// `shown` holds the state it was last offered in.
 export function NotificationPrompt({ reason }: { reason: string }) {
   const { state, available, enable } = usePush();
   const [dismissed, setDismissed] = useState(wasDismissed);
-
-  if (!available || dismissed || state === null || state === "on" || state === "unsupported") return null;
+  const visible = available && !dismissed && state !== null && state !== "on" && state !== "unsupported";
+  const [shown, setShown] = useState(state);
+  if (visible && state !== shown) setShown(state);
 
   const dismiss = () => {
     setDismissed(true);
@@ -32,12 +38,12 @@ export function NotificationPrompt({ reason }: { reason: string }) {
   };
 
   const body =
-    state === "needs-install" ? (
+    shown === "needs-install" ? (
       <p className="text-sm leading-relaxed text-fg-muted">
         {reason} On iPhone, add Jyo to your Home Screen first: tap Share, then Add to Home Screen, and open Jyo from
         there.
       </p>
-    ) : state === "blocked" ? (
+    ) : shown === "blocked" ? (
       <p className="text-sm leading-relaxed text-fg-muted">
         Notifications are blocked for Jyo in this browser. To get them, allow notifications in the site settings next to
         the address bar.
@@ -58,6 +64,9 @@ export function NotificationPrompt({ reason }: { reason: string }) {
     );
 
   return (
+    // The page's column has a 24px gap; -mt-6 and pt-6 stand in for it, so it
+    // opens and closes with the card.
+    <Reveal show={visible} gap="pt-6" className="-mt-6">
     <section className="relative flex flex-col gap-3 rounded-2xl bg-raised p-5 pr-12 ring-1 ring-inset ring-fg/[0.06]">
       <h2 className="font-display text-lg font-semibold">Get notified on this phone</h2>
       {body}
@@ -70,53 +79,49 @@ export function NotificationPrompt({ reason }: { reason: string }) {
         <X className="size-4" aria-hidden="true" />
       </button>
     </section>
+    </Reveal>
   );
 }
 
-// The same choice, kept in Profile, to turn it on or off at any time.
-export function NotificationSetting() {
+// The same choice, kept in settings, to turn it on or off at any time. It
+// hands back the control and any note separately, so the caller can put the
+// control in a title row and the note (why it can't be turned on, or what
+// went wrong) under it. When it can be turned on or off there's nothing to
+// explain: the title says what it is.
+export function NotificationSetting({
+  children,
+}: {
+  children: (parts: { action: ReactNode; note: ReactNode }) => ReactNode;
+}) {
   const { state, available, enable, disable } = usePush();
 
-  if (!available || state === null) {
-    return <p className="text-sm text-fg-muted">Notifications aren't available right now.</p>;
-  }
-  if (state === "unsupported") {
-    return <p className="text-sm text-fg-muted">This browser can't show notifications from Jyo.</p>;
-  }
+  const note = (text: string) => ({ action: null, note: <p className="text-sm leading-relaxed text-fg-muted">{text}</p> });
+
+  if (!available || state === null) return children(note("Notifications aren't available right now."));
+  if (state === "unsupported") return children(note("This browser can't show notifications from Jyo."));
   if (state === "needs-install") {
-    return (
-      <p className="text-sm leading-relaxed text-fg-muted">
-        On iPhone, add Jyo to your Home Screen (tap Share, then Add to Home Screen) and open it from there to turn
-        notifications on.
-      </p>
+    return children(
+      note("On iPhone, add Jyo to your Home Screen (tap Share, then Add to Home Screen) and open it from there to turn notifications on.")
     );
   }
   if (state === "blocked") {
-    return (
-      <p className="text-sm leading-relaxed text-fg-muted">
-        Blocked in this browser. Allow notifications for Jyo in the site settings next to the address bar.
-      </p>
+    return children(
+      note("Blocked in this browser. Allow notifications for Jyo in the site settings next to the address bar.")
     );
   }
 
-  const busy = enable.isPending || disable.isPending;
   const error = enable.error ?? disable.error;
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm leading-relaxed text-fg-muted">
-        {state === "on"
-          ? "On for this device. You'll get an alert when someone asks for your food or answers your request."
-          : "Off for this device. Turn on to get an alert when someone asks for your food or answers your request."}
-      </p>
-      {error && <Notice tone="error">{error.message}</Notice>}
-      <Button
-        variant={state === "on" ? "outline" : "primary"}
-        onClick={() => (state === "on" ? disable.mutate() : enable.mutate())}
-        loading={busy}
-        iconLeft={<BellRing className="size-4" aria-hidden="true" />}
-      >
-        {state === "on" ? "Turn off on this device" : "Turn on notifications"}
-      </Button>
-    </div>
-  );
+  return children({
+    action:
+      state === "on" ? (
+        <Button variant="outline" onClick={() => disable.mutate()} loading={disable.isPending}>
+          Turn off
+        </Button>
+      ) : (
+        <Button onClick={() => enable.mutate()} loading={enable.isPending}>
+          Turn on
+        </Button>
+      ),
+    note: error ? <Notice tone="error">{error.message}</Notice> : null,
+  });
 }

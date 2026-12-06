@@ -169,6 +169,13 @@
       "when": 1794205371802,
       "tag": "0023_admin_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796542218538,
+      "tag": "0024_avatar_preset",
+      "breakpoints": true
     }
   ]
 }

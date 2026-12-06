@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { TextLink } from "@/components/ui/TextLink";
+import { Form } from "@/components/ui/Form";
 
 export default function ResetPassword() {
   const token = useLinkToken() ?? "";
@@ -76,7 +77,7 @@ export default function ResetPassword() {
     >
       {error && <Notice tone="error" className="mb-5">{error}</Notice>}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <Form pending={loading} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <TextField
           label="New password"
           type="password"
@@ -90,7 +91,7 @@ export default function ResetPassword() {
         <Button loadingLabel="Saving…" type="submit" size="lg" fullWidth loading={loading} className="mt-1">
           Save new password
         </Button>
-      </form>
+      </Form>
     </AuthLayout>
   );
 }

@@ -1,7 +1,6 @@
-import { useId, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { playTypingSound } from "@/lib/typingSounds";
 import { useInputFormat, type InputFormat } from "@/lib/inputFormat";
 import { LiveText } from "./LiveText";
 
@@ -13,6 +12,9 @@ interface FieldProps {
   hint?: string;
   // Sits at the right end of the label row, e.g. a "Forgot password?" link.
   labelAside?: ReactNode;
+  // Leaves the label out: the form draws its own <label htmlFor> for this
+  // field, in a place of its own. Two labels would be read out twice.
+  hideLabel?: boolean;
   // Small icon inside the start of the field. It ignores clicks, so clicking
   // it focuses the field like clicking anywhere else in it.
   icon?: ReactNode;
@@ -40,11 +42,43 @@ function useFieldIds(id: string | undefined, hasMessage: boolean) {
   return { controlId, messageId, describedBy: hasMessage ? messageId : undefined };
 }
 
+// A short sideways shake that decays, the way a person shakes their head.
+// transform only, so it never moves the layout around the field.
+const SHAKE = [
+  { transform: "translateX(0)" },
+  { transform: "translateX(-7px)" },
+  { transform: "translateX(6px)" },
+  { transform: "translateX(-4px)" },
+  { transform: "translateX(2px)" },
+  { transform: "translateX(0)" },
+];
+
+// Runs on the field's control (not its label or message) each time an error
+// appears or changes, without remounting it, so a field you're typing in keeps
+// its focus and cursor. Skipped for people who've asked for less motion
+// [23 Accessibility: reduced motion].
+function useShakeOnError(error: string | undefined) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(error);
+  const [shakes, setShakes] = useState(0);
+  if (error !== seen) {
+    setSeen(error);
+    if (error) setShakes((n) => n + 1);
+  }
+  useEffect(() => {
+    if (!shakes || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = ref.current?.animate?.(SHAKE, { duration: 380, easing: "ease-out" });
+    return () => animation?.cancel();
+  }, [shakes]);
+  return ref;
+}
+
 // Label row, the control, and the hint/error line under it. Exported for
 // fields with their own control, such as DateTimeField.
 export function FieldFrame({
   label,
   labelAside,
+  hideLabel,
   controlId,
   messageId,
   error,
@@ -53,15 +87,18 @@ export function FieldFrame({
   children,
 }: FieldProps & { controlId: string; messageId: string; children: ReactNode }) {
   const message = error ?? hint;
+  const shake = useShakeOnError(error);
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={controlId} className="text-sm font-medium text-fg">
-          {label}
-        </label>
-        {labelAside}
-      </div>
-      {children}
+    <div data-field className={cn("flex flex-col gap-1.5", className)}>
+      {!hideLabel && (
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor={controlId} className="text-sm font-medium text-fg">
+            {label}
+          </label>
+          {labelAside}
+        </div>
+      )}
+      <div ref={shake}>{children}</div>
       {message && (
         <p id={messageId} className={cn("text-[13px] leading-snug", error ? "text-danger" : "text-fg-subtle")}>
           {message}
@@ -107,6 +144,7 @@ export function TextField({
   error,
   hint,
   labelAside,
+  hideLabel,
   icon,
   size = "md",
   className,
@@ -131,7 +169,7 @@ export function TextField({
   const mono = isPassword && "font-mono placeholder:font-inter";
 
   return (
-    <FieldFrame {...{ label, error, hint, labelAside, className }} controlId={ids.controlId} messageId={ids.messageId}>
+    <FieldFrame {...{ label, error, hint, labelAside, hideLabel, className }} controlId={ids.controlId} messageId={ids.messageId}>
       <div className="relative flex items-center">
         {icon && <span className={ICON} aria-hidden="true">{icon}</span>}
         <input
@@ -155,10 +193,7 @@ export function TextField({
         {isPassword && (
           <button
             type="button"
-            onClick={() => {
-              setVisible(!visible);
-              playTypingSound(visible ? "conceal" : "reveal");
-            }}
+            onClick={() => setVisible(!visible)}
             className="absolute inset-y-0 right-0 flex cursor-pointer select-none items-center rounded-r-xl px-4 text-sm font-medium text-fg-muted transition-colors hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf"
           >
             {visible ? "Hide" : "Show"}

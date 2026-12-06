@@ -27,6 +27,7 @@ docs/
 
 # local-only dev config: previewing on a phone over Wi-Fi
 frontend/vite.lan.config.ts
+promo/
 
 # editor / OS
 .vscode/*

@@ -1,7 +1,6 @@
-import type { ButtonHTMLAttributes, MouseEventHandler, PointerEventHandler, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link, type LinkProps } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { playTypingSound } from "@/lib/typingSounds";
 import { cn } from "@/lib/utils";
 import { buttonClasses, type Size, type Variant } from "./buttonStyles";
 
@@ -29,25 +28,6 @@ export type ButtonProps = AsButton | AsLink;
 
 const FACE =
   "col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-opacity duration-150 ease-out motion-reduce:transition-none";
-
-type PressHandlers<T> = { onPointerDown?: PointerEventHandler<T>; onClick?: MouseEventHandler<T> };
-
-// Sounds on pointer down, as a real button clicks going down, and on a
-// keyboard press, which is a click with detail 0. Chrome still sends
-// pointer events to disabled buttons, hence the check.
-function withPressSound<T extends HTMLElement>({ onPointerDown, onClick }: PressHandlers<T>): PressHandlers<T> {
-  return {
-    onPointerDown: (event) => {
-      const disabled = event.currentTarget instanceof HTMLButtonElement && event.currentTarget.disabled;
-      if (event.button === 0 && !disabled) playTypingSound("button");
-      onPointerDown?.(event);
-    },
-    onClick: (event) => {
-      if (event.detail === 0) playTypingSound("button");
-      onClick?.(event);
-    },
-  };
-}
 
 export function Button({
   variant = "primary",
@@ -91,7 +71,7 @@ export function Button({
   if (rest.to !== undefined) {
     const link = rest as Omit<AsLink, keyof CommonProps>;
     return (
-      <Link {...link} {...withPressSound(link)} className={classes}>
+      <Link {...link} className={classes}>
         {content(iconLeft)}
       </Link>
     );
@@ -102,7 +82,6 @@ export function Button({
   return (
     <button
       {...button}
-      {...withPressSound(button)}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -120,7 +99,6 @@ export function ToolbarButton({ to, icon, children }: { to: string; icon: ReactN
   return (
     <Link
       to={to}
-      {...withPressSound({})}
       className={buttonClasses({ size: "lg", className: "shrink-0 max-sm:w-11 max-sm:gap-0 max-sm:px-0" })}
     >
       {icon}

@@ -11,6 +11,7 @@ import {
 import { BASE_URL } from "@/lib/api/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { slideClasses } from "@/lib/motion";
 import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 import { BellIcon, FeedIcon, MyPostsIcon, MyRequestsIcon, PostFoodIcon, ProfileIcon } from "./NavIcons";
@@ -140,10 +141,10 @@ export default function Navbar() {
           logo, links and account controls read as one group rather than
           three islands spread across a wide screen. The page scrolls on
           underneath it. */}
-      <header className="sticky top-0 z-40 bg-canvas sm:bg-transparent sm:px-6 sm:pt-3 lg:px-10">
-        <div className="relative flex h-14 items-center justify-between gap-6 px-4 sm:mx-auto sm:gap-8 sm:w-fit sm:rounded-full sm:bg-canvas/70 sm:pr-2.5 sm:pl-6 sm:shadow-lift sm:ring-1 sm:ring-inset sm:ring-fg/[0.08] sm:backdrop-blur-lg sm:backdrop-saturate-150 sm:supports-[not(backdrop-filter:blur(0))]:bg-canvas/95 sm:[@media(prefers-reduced-transparency:reduce)]:bg-canvas/95">
+      <header className="sticky top-0 z-40 bg-canvas sm:pointer-events-none sm:bg-transparent sm:px-6 sm:pt-3 lg:px-10">
+        <div className="relative flex h-14 items-center justify-between gap-6 px-4 sm:pointer-events-auto sm:mx-auto sm:gap-8 sm:w-fit sm:rounded-full sm:bg-canvas/70 sm:pr-2.5 sm:pl-6 sm:ring-1 sm:ring-inset sm:ring-fg/[0.08] sm:backdrop-blur-lg sm:backdrop-saturate-150 sm:supports-[not(backdrop-filter:blur(0))]:bg-canvas/95 sm:[@media(prefers-reduced-transparency:reduce)]:bg-canvas/95">
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 hidden rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] sm:block" />
-          <Logo to="/feed" className="font-display text-2xl text-fg [&>span]:text-leaf" />
+          <Logo to="/feed" className="translate-y-0.5 font-display text-2xl text-fg [&>span]:text-leaf" />
 
           <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
             {NAV_LINKS.map((link) => (
@@ -167,7 +168,7 @@ export default function Navbar() {
                 aria-expanded={open}
                 aria-haspopup="true"
                 aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-                className="group/bell relative grid size-11 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-raised hover:text-fg aria-expanded:text-white focus-visible:outline-2 focus-visible:outline-leaf sm:size-9"
+                className="group/bell relative grid size-11 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-raised hover:text-fg aria-expanded:text-fg focus-visible:outline-2 focus-visible:outline-leaf sm:size-9"
               >
                 {/* Pressing shrinks the bell at once, as on the tab bar. Unread
                     shows as a dot on the bell, not a count; the exact number is
@@ -177,10 +178,17 @@ export default function Navbar() {
                 </span>
               </button>
 
-              {open && (
-                // Compact on phones, where it nearly fills the screen; on wider
-                // screens the text matches the rest of the app's sizes.
-                <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-raised shadow-lift ring-1 ring-inset ring-fg/[0.06] sm:w-96">
+              {/* Always in the page so it can animate out: it slides down
+                  from the bell over 300ms and leaves over 500ms, like the
+                  other panels. `invisible` keeps it out of the tab order once
+                  gone. Compact on phones, where it nearly fills the screen;
+                  on wider screens the text matches the rest of the app's sizes. */}
+              <div
+                className={cn(
+                  "absolute right-0 top-full z-50 mt-4 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-raised shadow-lift ring-1 ring-inset ring-fg/[0.06] sm:w-96",
+                  slideClasses(open, "top")
+                )}
+              >
                   <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-1 sm:px-5 sm:pt-4 sm:pb-2">
                     <p className="text-sm font-semibold text-fg sm:font-display sm:text-lg">Notifications</p>
                     {unreadCount > 0 && (
@@ -244,7 +252,6 @@ export default function Navbar() {
                     </ul>
                   )}
                 </div>
-              )}
             </div>
 
             {/* Profile (desktop; phones reach it from the tab bar) */}
@@ -254,7 +261,7 @@ export default function Navbar() {
               aria-label="Your profile"
               className="hidden rounded-full ring-2 ring-fg/0 ring-offset-2 ring-offset-canvas transition-shadow duration-200 ease-out hover:ring-leaf/40 aria-[current=page]:ring-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf sm:block"
             >
-              <Avatar name={user?.name} src={user?.avatarUrl} className="size-9 text-sm" />
+              <Avatar seed={user?.id} preset={user?.avatarPreset} src={user?.avatarUrl} className="size-9" />
             </Link>
           </div>
         </div>
@@ -278,7 +285,7 @@ export default function Navbar() {
               <Link
                 to={path}
                 aria-current={current(path)}
-                className="group/tab flex h-full items-center justify-center rounded-full text-fg-muted transition-colors aria-[current=page]:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf"
+                className="group/tab flex h-full items-center justify-center rounded-full text-fg-muted transition-colors aria-[current=page]:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-leaf"
               >
                 {/* Pressing shrinks just the icon, at once, so the tap is felt
                     before the page changes; the target itself stays full size. */}

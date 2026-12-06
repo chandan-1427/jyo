@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
 import { TextLink } from "@/components/ui/TextLink";
+import { Form } from "@/components/ui/Form";
 
 export default function Login() {
   const { login } = useAuth();
@@ -98,7 +99,7 @@ export default function Login() {
         </Notice>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <Form pending={loading} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <TextField
           label="Email"
           type="email"
@@ -125,7 +126,7 @@ export default function Login() {
         <Button loadingLabel="Logging in…" type="submit" size="lg" fullWidth loading={loading} className="mt-1">
           Log in
         </Button>
-      </form>
+      </Form>
     </AuthLayout>
   );
 }

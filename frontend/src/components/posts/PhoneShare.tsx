@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Phone } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -9,6 +9,7 @@ import { Checkbox } from "../ui/Checkbox";
 import { TextField } from "../ui/TextField";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
+import { Reveal } from "../ui/Reveal";
 import { buttonClasses } from "../ui/buttonStyles";
 
 const spaced = (phone: string) => `${phone.slice(0, 5)} ${phone.slice(5)}`;
@@ -74,7 +75,7 @@ function OwnNumber() {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
             e.preventDefault();
             submit();
           }
@@ -107,9 +108,11 @@ export function PhoneShareField({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col">
       <Checkbox label={label} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      {checked && <OwnNumber />}
+      <Reveal show={checked}>
+        <OwnNumber />
+      </Reveal>
     </div>
   );
 }
@@ -127,19 +130,34 @@ export function SharePhoneSetting({
   label: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  // The box answers at once and stays usable: it shows the last thing tapped
+  // until every save has gone through and the page has the server's answer,
+  // instead of locking while a save is in flight (which made a quick second
+  // tap do nothing, and the box jump back before settling). `scope` sends the
+  // saves one after another, so the last tap is the one that sticks.
+  const [tapped, setTapped] = useState<boolean | null>(null);
+  const inFlight = useRef(0);
   const update = useMutation({
+    scope: { id: `share-phone-${requestId}` },
     mutationFn: (sharePhone: boolean) =>
       apiFetch(`/requests/${requestId}`, { method: "PATCH", body: JSON.stringify({ sharePhone }) }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["posts", postId] }),
+    onSettled: async () => {
+      inFlight.current -= 1;
+      await queryClient.invalidateQueries({ queryKey: ["posts", postId] });
+      if (inFlight.current === 0) setTapped(null);
+    },
   });
 
   return (
     <div className="flex flex-col gap-3">
       <PhoneShareField
         label={label}
-        checked={update.isPending ? update.variables : sharing}
-        disabled={update.isPending}
-        onChange={(next) => update.mutate(next)}
+        checked={tapped ?? sharing}
+        onChange={(next) => {
+          inFlight.current += 1;
+          setTapped(next);
+          update.mutate(next);
+        }}
       />
       {update.error && <Notice tone="error">{update.error.message}</Notice>}
     </div>

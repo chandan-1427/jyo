@@ -4,6 +4,7 @@ import { useAuth } from "./context/AuthContext";
 import Layout from "./components/layout/Layout";
 import SplashScreen from "./components/layout/SplashScreen";
 import { returnPath } from "./lib/returnPath";
+import { useApplyTheme } from "./lib/theme";
 
 // Its own bundle, with its own stylesheet and libraries: nobody but an admin
 // downloads any of it.
@@ -42,6 +43,7 @@ function GuestGuard({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useApplyTheme();
   return (
     <BrowserRouter>
       <Suspense fallback={<SplashScreen />}>

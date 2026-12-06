@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api/api";
-import { Dialog } from "../ui/Dialog";
+import { Dialog, DialogClose } from "../ui/Dialog";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/Notice";
 
@@ -61,9 +61,9 @@ export function DeletePostDialog({ postIds, onClose, onDeleted, description }: D
     >
       {remove.error && <Notice tone="error" className="mb-4">{remove.error.message}</Notice>}
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" onClick={onClose} disabled={remove.isPending}>
+        <DialogClose variant="outline" disabled={remove.isPending}>
           Keep {many ? "them" : "it"}
-        </Button>
+        </DialogClose>
         <Button
           loadingLabel="Deleting…"
           variant="dangerSolid"

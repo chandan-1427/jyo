@@ -94,7 +94,7 @@ export default function MyRequests() {
   const queryClient = useQueryClient();
   // Opens on Waiting: the requests still in play, rather than everything
   // you've ever asked for.
-  const [filter, setFilter] = useState<Filter>("waiting");
+  const [filter, setFilter] = useState<Filter>("all");
   const [searchText, setSearchText] = useState("");
   const [cancelling, setCancelling] = useState<MyRequest | null>(null);
 

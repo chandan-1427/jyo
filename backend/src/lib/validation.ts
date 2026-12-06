@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cursorSchema, limitSchema, searchSchema } from "./pagination.js";
+import { AVATAR_PRESET_IDS } from "./avatarPresets.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Field rules. frontend/src/lib/validation.ts defines the same `fields`, rule
@@ -88,6 +89,11 @@ export const updateProfileSchema = z.object({
   phone: fields.phone.optional(),
   locationText: fields.locationText.optional(),
   description: fields.about.optional(),
+});
+
+// Choosing a default avatar in place of a photo.
+export const chooseAvatarSchema = z.object({
+  preset: z.enum(AVATAR_PRESET_IDS, "Choose one of the avatars shown"),
 });
 
 // ─── Pickup request ──────────────────────────────────────────────────────────

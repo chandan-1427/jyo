@@ -38,6 +38,21 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
 
+    <!-- Light or dark, decided before first paint so the page never flashes the
+         wrong one. Mirrors resolve() in src/lib/theme.ts: a saved choice wins,
+         otherwise the device's setting. Dark is the default without a script. -->
+    <script>
+      (function () {
+        var mode = "dark";
+        try {
+          var saved = localStorage.getItem("jyo-theme");
+          mode = saved === "light" || saved === "dark" ? saved : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        } catch (e) {}
+        document.documentElement.dataset.mode = mode;
+        if (mode === "light") document.querySelector('meta[name="theme-color"]').content = "#EAEFEC";
+      })();
+    </script>
+
     <!-- Pages on the redesigned v2 palette (see src/lib/theme.ts). Set before
          first paint so they don't flash the old background while the bundle
          loads. Grows as pages move over; removed once all have. -->

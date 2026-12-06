@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { MapPinOff, Sparkles } from "lucide-react";
+import { MapPinOff } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/Button";
+import { DemoIcon } from "@/components/ui/DemoIcon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 
@@ -35,7 +36,7 @@ export default function OutOfRegionCard() {
           loadingLabel="Starting…"
           onClick={handleStart}
           loading={loading}
-          iconLeft={<Sparkles className="size-4" aria-hidden="true" />}
+          iconLeft={<DemoIcon className="size-4" />}
         >
           Try the demo
         </Button>

@@ -30,7 +30,7 @@ export function useRowReorder<T extends { id: string }>(items: T[]) {
   const [drag, setDrag] = useState<Drag | null>(null);
 
   const rank = new Map(order.map((id, i) => [id, i]));
-  const rows = [...items].sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
+  const rows = items.toSorted((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
 
   const commit = (from: number, to: number) => {
     if (from !== to) setOrder(move(rows, from, to).map((r) => r.id));

@@ -11,6 +11,7 @@ import { Notice } from "@/components/ui/Notice";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { TextField } from "@/components/ui/TextField";
 import { TextLink, textLinkClass } from "@/components/ui/TextLink";
+import { Form } from "@/components/ui/Form";
 
 const EMPTY_FORM = { name: "", email: "", phone: "", password: "" };
 
@@ -86,7 +87,7 @@ export default function Register() {
     >
       {error && <Notice tone="error" className="mb-5">{error}</Notice>}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <Form pending={loading} onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <TextField
           label="Full name"
           placeholder="Your full name"
@@ -149,7 +150,7 @@ export default function Register() {
         <Button type="submit" size="lg" fullWidth loading={loading} loadingLabel="Creating account…" className="mt-1">
           Create account
         </Button>
-      </form>
+      </Form>
     </AuthLayout>
   );
 }

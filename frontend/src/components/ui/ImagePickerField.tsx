@@ -59,7 +59,7 @@ export function ImagePickerField({ label, onChange, hint, error, className }: Im
   );
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div data-field className={cn("flex flex-col gap-1.5", className)}>
       <span className="text-sm font-medium text-fg">{label}</span>
 
       {preview ? (
