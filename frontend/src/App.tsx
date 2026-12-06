@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "rea
 import { useAuth } from "./context/AuthContext";
 import Layout from "./components/layout/Layout";
 import SplashScreen from "./components/layout/SplashScreen";
+import { PageSlide, SlideProvider } from "./components/layout/PageSlide";
 import { returnPath } from "./lib/returnPath";
 import { useApplyTheme } from "./lib/theme";
 
@@ -46,22 +47,23 @@ export default function App() {
   useApplyTheme();
   return (
     <BrowserRouter>
+      <SlideProvider>
       <Suspense fallback={<SplashScreen />}>
         <Routes>
 
           {/* Public */}
-          <Route path="/" element={<Home />} />
-          <Route path="/login"    element={<GuestGuard><Login /></GuestGuard>} />
-          <Route path="/register" element={<GuestGuard><Register /></GuestGuard>} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/terms" element={<Terms />} />
+          <Route path="/" element={<PageSlide><Home /></PageSlide>} />
+          <Route path="/login"    element={<GuestGuard><PageSlide><Login /></PageSlide></GuestGuard>} />
+          <Route path="/register" element={<GuestGuard><PageSlide><Register /></PageSlide></GuestGuard>} />
+          <Route path="/verify-email" element={<PageSlide><VerifyEmail /></PageSlide>} />
+          <Route path="/forgot-password" element={<PageSlide><ForgotPassword /></PageSlide>} />
+          <Route path="/reset-password" element={<PageSlide><ResetPassword /></PageSlide>} />
+          <Route path="/privacy" element={<PageSlide><Privacy /></PageSlide>} />
+          <Route path="/terms" element={<PageSlide><Terms /></PageSlide>} />
 
           {/* Protected */}
           <Route element={<AuthGuard />}>
-            <Route path="/admin" element={<Admin />} />
+            <Route path="/admin" element={<PageSlide><Admin /></PageSlide>} />
             <Route element={<Layout />}>
               <Route path="/feed"        element={<Feed />} />
               <Route path="/posts/:id"   element={<PostDetail />} />
@@ -73,10 +75,11 @@ export default function App() {
           </Route>
 
           {/* Catches everything — logged in or not */}
-          <Route path="*" element={<NotFound />} />
+          <Route path="*" element={<PageSlide><NotFound /></PageSlide>} />
 
         </Routes>
       </Suspense>
+      </SlideProvider>
     </BrowserRouter>
   );
 }

@@ -2,13 +2,15 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { EllipsisVertical } from "lucide-react";
 import { useAnchoredPopover } from "@/lib/useAnchoredPopover";
 import { cn } from "@/lib/utils";
+import { popoverSlideClasses } from "@/lib/motion";
 
 export type MenuAction = { label: string; icon: ReactNode; onSelect: () => void; danger?: boolean };
 
 // A row's ⋮ menu. Built on the Popover API like SelectMenu: the browser opens
 // it in the top layer and closes it on Escape or a click outside, and nothing
 // locks the page's scrolling, so opening it never shifts the layout (a
-// scroll-locking menu hides the scrollbar and moves everything sideways).
+// scroll-locking menu hides the scrollbar and moves everything sideways). It
+// opens and closes with the app's shared slide, like SelectMenu.
 export function ActionMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -54,8 +56,7 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
         style={{ inset: "auto" }}
         className={cn(
           "fixed m-0 min-w-52 rounded-2xl bg-raised p-1.5 text-fg shadow-lift ring-1 ring-inset ring-fg/[0.08]",
-          "transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none starting:scale-95 starting:opacity-0",
-          placement === "below" ? "origin-top" : "origin-bottom"
+          popoverSlideClasses(placement === "below" ? "top" : "bottom")
         )}
       >
         {actions.map((action, i) => (

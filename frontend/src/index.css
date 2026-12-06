@@ -68,6 +68,8 @@
   --admin-shell: linear-gradient(to bottom in oklab, oklch(0.24 0.012 165), oklch(0.18 0.006 165));
   --admin-panel: linear-gradient(160deg in oklab, oklch(0.17 0.01 165), oklch(0.13 0.004 165) 60%);
   --color-danger:    #EF7C8E; /*  7.4:1, destructive actions only */
+  /* "No change" on the admin stat cards: the one warm colour, kept to that. */
+  --color-caution:   #E6BA4A; /* 10.3:1 */
   /* Solid destructive buttons (Delete post): a deeper red than danger, which
      reads pink as a fill. White text on it is 5.1:1. */
   --color-danger-solid:      oklch(0.56 0.17 25); /* #C43F3E */
@@ -387,6 +389,7 @@ html[data-mode="light"] {
   --color-fg-subtle: #56635C; /*  5.4:1, metadata */
   --color-leaf:      #17744A; /*  5.0:1; text on a leaf fill is canvas, 5.0:1 */
   --color-danger:    #B3302F; /*  5.3:1 */
+  --color-caution:   #86590A; /*  5.6:1 */
   /* The primary button's green and the solid red already carry white text at
      5:1 or more, so they stay as they are. */
   --color-lifted-top: oklch(1 0 0);
@@ -575,4 +578,18 @@ html.theme-switching *:not(.theme-pill):not(.icon-fill)::after {
   .thanks-heart { animation: none; }
   .thanks-ring,
   .thanks-floater { display: none; }
+}
+
+/* A film of grain over a gradient, so large smooth areas don't band and have
+   some texture. The noise is the browser's own (an SVG feTurbulence filter in
+   a data address, so nothing to download), turned grey and made see-through,
+   then shown at 70%. Put the element first inside a positioned parent and the
+   content after it. */
+.noise-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+  background-size: 160px 160px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 0.3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }

@@ -198,7 +198,7 @@ export function ReportsTable() {
       />
       {error && <Notice tone="error">{error.message}</Notice>}
       <TableFrame>
-        <thead className="border-b border-fg/[0.06]">
+        <thead className="border-b border-fg/[0.06] bg-fg/[0.06]">
           <tr>
             <th scope="col" className={TH}>Report</th>
             <th scope="col" className={TH}>Reported</th>
@@ -363,7 +363,7 @@ export function PeopleTable({ suspendedCount }: { suspendedCount?: number }) {
       </div>
       {error && <Notice tone="error">{error.message}</Notice>}
       <TableFrame>
-        <thead className="border-b border-fg/[0.06]">
+        <thead className="border-b border-fg/[0.06] bg-fg/[0.06]">
           <tr>
             <th scope="col" className={cn(TH, "w-10 pr-0")}>
               <span className="sr-only">Move</span>
@@ -413,7 +413,7 @@ export function PeopleTable({ suspendedCount }: { suspendedCount?: number }) {
                       type="button"
                       aria-label={`Move ${account.name}. Use the up and down arrow keys.`}
                       {...handleProps(i)}
-                      className="flex size-9 cursor-default touch-none items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-fg/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-leaf"
+                      className="flex size-9 cursor-grab active:cursor-grabbing touch-none items-center justify-center rounded-lg text-fg-subtle transition-colors hover:bg-fg/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-leaf"
                     >
                       <GripVertical className="size-4" aria-hidden="true" />
                     </button>
