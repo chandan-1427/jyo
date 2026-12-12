@@ -62,6 +62,10 @@ export const users = pgTable("users", {
   // lib/avatarPresets.ts). Null: none picked, the app draws one from the id.
   avatarPreset: text("avatar_preset"),
   emailVerified:      boolean("email_verified").notNull().default(false),
+  // Google's stable id for this person (the token's `sub`), set when they sign
+  // in with Google. Matched on this, not the email, which Google lets people
+  // change. See routes/auth.ts's /google.
+  googleSub:          text("google_sub"),
   // When this person agreed to the Terms and Privacy Policy (and confirmed
   // they're 18 or older) at sign-up, and which version. Null for accounts
   // made before the policies existed.
@@ -90,6 +94,7 @@ export const users = pgTable("users", {
   // One live account per email. A deleted account keeps its email, so the
   // same person can sign up again as a new account straight away.
   uniqueIndex("users_email_active_idx").on(table.email).where(sql`${table.isDeleted} = false`),
+  uniqueIndex("users_google_sub_active_idx").on(table.googleSub).where(sql`${table.isDeleted} = false`),
 ]);
 
 // --- Food Posts ---

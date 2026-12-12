@@ -58,6 +58,12 @@ export const deleteAccountSchema = z.object({
   password: fields.loginPassword,
 });
 
+// What Google can't tell us when someone signs up with it.
+export const googleDetailsSchema = z.object({
+  phone: fields.phone,
+  acceptTerms: fields.acceptTerms,
+});
+
 export const forgotPasswordSchema = z.object({
   email: fields.email,
 });

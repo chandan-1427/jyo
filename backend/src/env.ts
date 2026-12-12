@@ -49,6 +49,10 @@ export const env = {
   // Optional: where reports of posts and people are emailed. Reports are
   // stored either way.
   REPORTS_EMAIL: process.env.REPORTS_EMAIL,
+  // Optional: Sign in with Google is off (the endpoint answers 404) unless this
+  // is set. It is public, the same value the frontend is built with; there is
+  // no client secret, since only the token Google issues is verified.
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || undefined,
   // Who can open the admin portal: comma-separated emails. An account is an
   // admin only while its verified email is listed here, checked on every
   // request, so removing an address takes effect at once.

@@ -65,6 +65,27 @@ export const deleteAccountSchema = z.object({
   password: fields.loginPassword,
 });
 
+// Sign in with Google: the token Google issued, plus the two things Google
+// doesn't know and a new account needs (the phone number and agreeing to the
+// Terms), sent on a second call once the person has filled them in.
+export const googleSignInSchema = z.object({
+  credential: z.string().min(1, "Missing Google sign-in").max(4096, "Invalid Google sign-in"),
+  phone: fields.phone.optional(),
+  acceptTerms: z.literal(true, "Agree to the Terms and Privacy Policy to sign up").optional(),
+});
+
+// Deleting works with the password or, for an account that signs in with
+// Google, a fresh Google token proving it's still them.
+export const deleteAccountRequestSchema = z
+  .object({
+    password: fields.loginPassword.optional(),
+    credential: z.string().min(1).max(4096).optional(),
+  })
+  .refine((body) => body.password !== undefined || body.credential !== undefined, {
+    path: ["password"],
+    message: "Enter your password",
+  });
+
 export const forgotPasswordSchema = z.object({
   email: fields.email,
 });

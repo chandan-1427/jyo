@@ -6,6 +6,7 @@ import { apiFetch, ApiError } from "@/lib/api/api";
 import { registerSchema } from "@/lib/validation";
 import { applyServerFieldErrors, useZodForm } from "@/lib/forms";
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import { GoogleAuth } from "@/components/auth/GoogleAuth";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -82,7 +83,6 @@ export default function Register() {
   return (
     <AuthLayout
       title="Create your account"
-      description="It's free to join."
       footer={<>Have an account? <TextLink to="/login">Log in</TextLink></>}
     >
       {error && <Notice tone="error" className="mb-5">{error}</Notice>}
@@ -151,6 +151,8 @@ export default function Register() {
           Create account
         </Button>
       </Form>
+
+      <GoogleAuth />
     </AuthLayout>
   );
 }

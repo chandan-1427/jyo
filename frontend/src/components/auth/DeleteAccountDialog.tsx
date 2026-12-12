@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api/api";
+import { useAuth } from "@/context/AuthContext";
+import { GoogleButton } from "@/components/auth/GoogleAuth";
 import { authMeKey } from "@/lib/api/queries/auth";
 import { deleteAccountSchema } from "@/lib/validation";
 import { applyServerFieldErrors, useZodForm } from "@/lib/forms";
@@ -20,11 +22,13 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [deleted, setDeleted] = useState(false);
+  const { user } = useAuth();
 
   const { register, handleSubmit, setError, formState: { errors } } = useZodForm(deleteAccountSchema, { password: "" });
 
   const remove = useMutation({
-    mutationFn: (password: string) => apiFetch("/users/me", { method: "DELETE", body: JSON.stringify({ password }) }),
+    mutationFn: (proof: { password: string } | { credential: string }) =>
+      apiFetch("/users/me", { method: "DELETE", body: JSON.stringify(proof) }),
     onSuccess: () => setDeleted(true),
     onError: (err) => {
       // A wrong password belongs under the field; anything else (a pickup
@@ -63,7 +67,7 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
       description="Your account, posts and photos will be removed right away and permanently erased within 30 days. This can't be undone."
       onClose={onClose}
     >
-      <Form pending={remove.isPending} onSubmit={handleSubmit(({ password }) => remove.mutate(password))} noValidate>
+      <Form pending={remove.isPending} onSubmit={handleSubmit(({ password }) => remove.mutate({ password }))} noValidate>
         <TextField
           label="Your password"
           type="password"
@@ -73,6 +77,13 @@ export function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         />
 
         {generalError && <Notice tone="error" className="mt-4">{generalError}</Notice>}
+
+        {user?.googleLinked && (
+          <div className="mt-5">
+            <p className="mb-3 text-sm text-fg-muted">Signed up with Google? Confirm with it instead.</p>
+            <GoogleButton onCredential={(credential) => remove.mutate({ credential })} />
+          </div>
+        )}
 
         <div className="mt-6 grid grid-cols-2 gap-3">
           <Button variant="outline" onClick={onClose} disabled={remove.isPending}>
