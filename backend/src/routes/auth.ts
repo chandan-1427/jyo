@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { db } from "../db/index.js";
 import { users } from "../db/schema.js";
 import { eq, and, lt, sql } from "drizzle-orm";
-import { forgotPasswordLimiter, resetPasswordLimiter, resendVerificationLimiter, loginLimiter, registerLimiter, userLimiter } from "../middleware/limiters.js";
+import { googleLoginLimiter, forgotPasswordLimiter, resetPasswordLimiter, resendVerificationLimiter, loginLimiter, registerLimiter, userLimiter } from "../middleware/limiters.js";
 import {
   sendVerificationEmail,
   sendPasswordResetEmail,
@@ -18,6 +18,7 @@ import {
   resetPasswordSchema,
   resendVerificationSchema,
   verifyEmailSchema,
+  googleSignInSchema,
 } from "../lib/validation.js";
 import { parseJsonBody } from "../lib/http.js";
 import { endSession, revokeSession, startSession } from "../lib/session.js";
@@ -25,6 +26,9 @@ import { hashLinkToken, newLinkToken } from "../lib/linkTokens.js";
 import { burnTimeForUnknownAccount, hashPassword, needsRehash, verifyPassword } from "../lib/passwords.js";
 import { removeAllSubscriptions } from "../lib/notifications/push.js";
 import { TERMS_VERSION } from "../lib/legal.js";
+import { verifyGoogleCredential } from "../lib/googleToken.js";
+import { env } from "../env.js";
+import crypto from "crypto";
 
 export const authRoutes = new Hono();
 
@@ -160,6 +164,123 @@ authRoutes.post("/login", loginLimiter, async (c) => {
     user: { id: user.id, name: user.name, email: user.email, isDemo: user.isDemo },
   });
 });
+
+// --- Sign in with Google ---
+// The browser sends the ID token Google issued (lib/googleToken.ts verifies
+// it); everything after that is Jyo's own session, like a password login.
+//   - Known Google id, or a verified account with the same email: signed in
+//     (the second case is linked to that Google id, safe because Google has
+//     confirmed the person owns the address).
+//   - Otherwise a new account. Google doesn't know the phone number or that
+//     the person agreed to the Terms, so the first call answers
+//     "signup_required" and the form sends the token again with both.
+// An account nobody verified (someone signed up with this email and never
+// clicked the link) is taken over the same way, with its password replaced:
+// otherwise whoever typed the address in first would keep a working password.
+authRoutes.post("/google", googleLoginLimiter, async (c) => {
+  if (!env.GOOGLE_CLIENT_ID) return c.json({ error: "Sign in with Google isn't available." }, 404);
+
+  const parsed = await parseJsonBody(c, googleSignInSchema);
+  if (!parsed.ok) return parsed.response;
+  const { credential, phone, acceptTerms } = parsed.data;
+
+  const identity = await verifyGoogleCredential(credential);
+  if (!identity) return c.json({ error: "Google sign-in didn't work. Please try again." }, 401);
+  if (!identity.emailVerified) {
+    return c.json({ error: "Your Google email address isn't verified, so we can't use it to sign you in." }, 403);
+  }
+
+  const [bySub] = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.googleSub, identity.sub), eq(users.isDeleted, false)))
+    .limit(1);
+  const user = bySub ?? (await findUserByEmail(identity.email));
+
+  if (user?.googleSub && user.googleSub !== identity.sub) {
+    return c.json({ error: "That email is already linked to a different Google account." }, 409);
+  }
+  if (user?.suspendedAt) return c.json({ error: SUSPENDED_MESSAGE }, 403);
+
+  const takeover = !!user && !user.googleSub && !user.emailVerified;
+
+  if (user && !takeover) {
+    if (!user.googleSub) {
+      await db
+        .update(users)
+        .set({ googleSub: identity.sub })
+        .where(and(eq(users.id, user.id), sql`${users.googleSub} is null`));
+    }
+    await startSession(c, user);
+    return c.json({
+      message: "Logged in successfully",
+      user: { id: user.id, name: user.name, email: user.email, isDemo: user.isDemo },
+    });
+  }
+
+  const name = googleDisplayName(identity.name, identity.email);
+
+  if (!phone || !acceptTerms) {
+    return c.json({ status: "signup_required", name, email: identity.email });
+  }
+
+  // Nobody knows this password: signing in with a password is not possible
+  // until the person sets one through "Forgot password".
+  const passwordHash = await hashPassword(crypto.randomBytes(32).toString("hex"));
+  const account = {
+    name,
+    phone,
+    passwordHash,
+    emailVerified: true,
+    googleSub: identity.sub,
+    termsAcceptedAt: new Date(),
+    termsVersion: TERMS_VERSION,
+  };
+  const returning = { id: users.id, name: users.name, email: users.email, isDemo: users.isDemo, tokenVersion: users.tokenVersion };
+
+  let created;
+  if (takeover) {
+    [created] = await db
+      .update(users)
+      .set({
+        ...account,
+        verificationToken: null,
+        verificationTokenExpiry: null,
+        resetToken: null,
+        resetTokenExpiry: null,
+      })
+      .where(and(eq(users.id, user.id), eq(users.emailVerified, false), sql`${users.googleSub} is null`))
+      .returning(returning);
+  } else {
+    try {
+      [created] = await db.insert(users).values({ ...account, email: identity.email }).returning(returning);
+    } catch (err: any) {
+      // Two sign-ins raced past the lookups above (see /register).
+      if (err?.code === "23505" || err?.cause?.code === "23505") created = undefined;
+      else throw err;
+    }
+  }
+
+  if (!created) {
+    return c.json({ error: "Something changed while signing you in. Please try again." }, 409);
+  }
+
+  await startSession(c, created);
+  return c.json(
+    { message: "Account created", user: { id: created.id, name: created.name, email: created.email, isDemo: created.isDemo } },
+    201
+  );
+});
+
+// Google's display name can be empty or one character; names here are 2 to
+// 100, so fall back to the part of the email before the @.
+function googleDisplayName(name: string, email: string) {
+  const clean = (value: string) => value.trim().slice(0, 100);
+  for (const candidate of [clean(name), clean(email.split("@")[0])]) {
+    if (candidate.length >= 2) return candidate;
+  }
+  return "Jyo member";
+}
 
 // --- Logout ---
 authRoutes.post("/logout", async (c) => {

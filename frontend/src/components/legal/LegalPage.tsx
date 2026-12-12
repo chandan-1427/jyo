@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui/Logo";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { textLinkClass } from "@/components/ui/TextLink";
 
-export const LAST_UPDATED = "9 November 2026";
+export const LAST_UPDATED = "12 December 2026";
 export const CONTACT_EMAIL = "jyofoodsharing@gmail.com";
 
 export function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {

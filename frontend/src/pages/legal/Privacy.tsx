@@ -28,7 +28,7 @@ export default function Privacy() {
       </Section>
 
       <Section title="What we collect">
-        <p><strong>When you sign up:</strong> your name, email address, phone number and a password. We store only a scrambled form of the password (a bcrypt hash), never the password itself. We also record when you agreed to these policies.</p>
+        <p><strong>When you sign up:</strong> your name, email address, phone number and a password. We store only a scrambled form of the password (a bcrypt hash), never the password itself. If you sign up with Google instead, we receive your name, email address and Google account ID from Google (never your Google password), and you add your phone number; we then keep no password for you unless you set one. We also record when you agreed to these policies.</p>
         <p><strong>In your profile, if you add them:</strong> your area, a few words about yourself and a profile photo.</p>
         <p><strong>When you share food:</strong> the title, description, photo and pickup time, and your exact location at the moment you post, which becomes the pickup spot.</p>
         <p><strong>When you ask for food:</strong> the name you give, a selfie, how soon you can get there, and your location at that moment (to check you're within 20 km; it isn't stored).</p>
@@ -64,6 +64,7 @@ export default function Privacy() {
           <li><strong>Vercel:</strong> serves the website.</li>
           <li><strong>Cloudflare:</strong> domain and network routing.</li>
           <li><strong>Resend:</strong> sends our emails.</li>
+          <li><strong>Google:</strong> if you choose to sign in with Google, Google confirms who you are. Google learns that you signed in to Jyo; we receive only your name, email address and Google account ID.</li>
           <li><strong>Sentry:</strong> reports technical errors so we can fix them. A report can include your account ID and IP address, never your password.</li>
           <li><strong>Google, Apple, Mozilla or Microsoft:</strong> if you turn on notifications, your browser's maker delivers them. They receive only the notification's text, which never includes a name, phone number or place.</li>
           <li><strong>GitHub:</strong> stores our nightly database backups, encrypted so that only we can read them.</li>

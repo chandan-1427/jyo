@@ -7,6 +7,7 @@ import { apiFetch, ApiError } from "@/lib/api/api";
 import { loginSchema } from "@/lib/validation";
 import { applyServerFieldErrors, useZodForm } from "@/lib/forms";
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import { GoogleAuth } from "@/components/auth/GoogleAuth";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { TextField } from "@/components/ui/TextField";
@@ -70,7 +71,6 @@ export default function Login() {
   return (
     <AuthLayout
       title="Log in"
-      description="Welcome back. Log in to share or find food."
       footer={<>New to Jyo? <TextLink to="/register">Sign up</TextLink></>}
     >
       {error && <Notice tone="error" className="mb-5">{error}</Notice>}
@@ -127,6 +127,8 @@ export default function Login() {
           Log in
         </Button>
       </Form>
+
+      <GoogleAuth />
     </AuthLayout>
   );
 }

@@ -5,8 +5,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware } from "../middleware/auth.js";
 import { deleteFile, type Bucket } from "../lib/storage.js";
 import { deleteAccountLimiter, uploadLimiter, userLimiter } from "../middleware/limiters.js";
-import { chooseAvatarSchema, deleteAccountSchema, updateProfileSchema } from "../lib/validation.js";
+import { chooseAvatarSchema, deleteAccountRequestSchema, updateProfileSchema } from "../lib/validation.js";
 import { verifyPassword } from "../lib/passwords.js";
+import { verifyGoogleCredential } from "../lib/googleToken.js";
 import { endSession } from "../lib/session.js";
 import { deleteAccount, PICKUP_IN_PROGRESS } from "../lib/domain/deleteAccount.js";
 import { broadcastFeedChange, closeUserStreams } from "../lib/notifications/notificationStream.js";
@@ -31,6 +32,8 @@ const profileColumns = {
   isDemo: users.isDemo,
   demoExpiresAt: users.demoExpiresAt,
   createdAt: users.createdAt,
+  // Whether the account signs in with Google; the id itself never leaves.
+  googleLinked: sql<boolean>`${users.googleSub} is not null`,
 };
 
 // Apply auth middleware to all user routes
@@ -227,13 +230,25 @@ userRoutes.delete("/me/blocks/:id", async (c) => {
 
 userRoutes.delete("/me", deleteAccountLimiter, async (c) => {
   const { userId } = c.get("user");
-  const parsed = await parseJsonBody(c, deleteAccountSchema);
+  const parsed = await parseJsonBody(c, deleteAccountRequestSchema);
   if (!parsed.ok) return parsed.response;
 
-  const [account] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, userId)).limit(1);
+  const [account] = await db
+    .select({ passwordHash: users.passwordHash, googleSub: users.googleSub })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
   if (!account) return userGone(c);
 
-  if (!(await verifyPassword(parsed.data.password, account.passwordHash))) {
+  const { password, credential } = parsed.data;
+  if (credential !== undefined) {
+    // Someone who signs in with Google may never have set a password, so a
+    // fresh Google token for the same Google account stands in for it.
+    const identity = await verifyGoogleCredential(credential);
+    if (!identity || !account.googleSub || identity.sub !== account.googleSub) {
+      return c.json({ error: "That Google account doesn't match this one." }, 403);
+    }
+  } else if (!(await verifyPassword(password!, account.passwordHash))) {
     return c.json({ error: "That password isn't right." }, 403);
   }
 

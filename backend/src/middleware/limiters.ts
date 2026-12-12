@@ -83,6 +83,17 @@ export const loginLimiter = every(
   limiter({ windowMs: 15 * MINUTE, limit: 100, key: byAddress, message: LOGIN_MESSAGE, onlyFailures: true })
 );
 
+// Google sign-in has no password to guess; what's limited is a script
+// throwing bad tokens at the endpoint. Only failures count, by network.
+export const googleLoginLimit: LimitOptions = {
+  windowMs: 15 * MINUTE,
+  limit: 100,
+  key: byAddress,
+  message: LOGIN_MESSAGE,
+  onlyFailures: true,
+};
+export const googleLoginLimiter = limiter(googleLoginLimit);
+
 // --- Endpoints that send an email ---
 // Limited by the address emailed too, so nobody can flood someone's inbox
 // through Jyo (or use up the sending quota real users' emails need) by

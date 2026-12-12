@@ -15,7 +15,7 @@ import { db } from "../src/db/index.js";
 import { notifications } from "../src/db/schema.js";
 import { notifyPoster } from "../src/lib/mailer.js";
 import { getClientIp, rateLimitAddress } from "../src/lib/clientIp.js";
-import { buildLimiter, limitKeys } from "../src/middleware/limiters.js";
+import { buildLimiter, googleLoginLimit, limitKeys } from "../src/middleware/limiters.js";
 import { MAX_STREAMS_PER_USER, subscribe, unsubscribe } from "../src/lib/notifications/notificationStream.js";
 import type { SSEStreamingApi } from "hono/streaming";
 import { resetDb } from "./helpers/db.js";
@@ -99,6 +99,21 @@ describe("limiters", () => {
     expect((await limited.request("/", from("49.43.200.26"))).status).toBe(200);
     expect((await limited.request("/", from("49.43.200.27"))).status).toBe(200);
     expect((await limited.request("/", from("49.43.200.26"))).status).toBe(429);
+  });
+
+  it("limits Google sign-in attempts that fail, per network, with the same limits the app uses", async () => {
+    let answer = 401;
+    const google = new Hono().post("/", buildLimiter(googleLoginLimit), (c) => c.json({}, answer as 200));
+    const attempt = (ip: string) => google.request("/", from(ip));
+
+    for (let i = 0; i < googleLoginLimit.limit; i++) expect((await attempt("49.43.200.26")).status).toBe(401);
+    const blocked = await attempt("49.43.200.26");
+    expect(blocked.status).toBe(429);
+    expect((await blocked.json()).error).toMatch(/Too many failed logins/);
+
+    // Another network isn't affected, and its successes use nothing up.
+    answer = 200;
+    for (let i = 0; i < googleLoginLimit.limit + 5; i++) expect((await attempt("49.43.200.27")).status).toBe(200);
   });
 
   it("counts only failures when asked to, so successful logins use nothing up", async () => {

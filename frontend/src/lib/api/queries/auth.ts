@@ -11,6 +11,7 @@ export type Profile = {
   avatarPreset?: string | null;
   isDemo?: boolean;
   isAdmin?: boolean;
+  googleLinked?: boolean;
   demoExpiresAt?: string | null;
   createdAt?: string;
 };
