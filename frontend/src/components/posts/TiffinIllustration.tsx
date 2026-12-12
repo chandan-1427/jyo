@@ -1,5 +1,5 @@
 // A tiffin carrier (the stacked lunch box) with steam rising: food packed up
-// to be passed on. Line art in the same quiet style as FeedIllustration: the
+// to be passed on. Line art in the same quiet style as the other illustrations: the
 // box in muted strokes, with the green accent only on the steam.
 export function TiffinIllustration({ className }: { className?: string }) {
   return (

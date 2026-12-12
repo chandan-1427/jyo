@@ -9,7 +9,6 @@ import { useAuth } from "@/context/AuthContext";
 import type { FoodPost } from "@/types/api";
 import PostCard from "@/components/posts/PostCard";
 import OutOfRegionCard from "@/components/posts/OutOfRegionCard";
-import { FeedIllustration } from "@/components/posts/FeedIllustration";
 import { EmptyPlateIllustration } from "@/components/posts/EmptyPlateIllustration";
 import { PostGrid, PostGridSkeleton } from "@/components/posts/PostGrid";
 import { Button } from "@/components/ui/Button";
@@ -119,7 +118,6 @@ export default function Feed() {
   if (locating || (!!coords && postsLoading && !outOfRegion)) {
     return (
       <div className="fill-screen relative isolate text-fg">
-        <FeedIllustration />
         {heading}
         <PostGridSkeleton />
       </div>
@@ -129,7 +127,6 @@ export default function Feed() {
   if (locationError) {
     return (
       <div className="fill-screen relative isolate text-fg">
-        <FeedIllustration />
         {heading}
         <EmptyState
           icon={<MapPinOff />}
@@ -146,7 +143,6 @@ export default function Feed() {
   if (outOfRegion) {
     return (
       <div className="fill-screen relative isolate text-fg">
-        <FeedIllustration />
         {heading}
         <OutOfRegionCard />
       </div>
@@ -155,7 +151,6 @@ export default function Feed() {
 
   return (
     <div className="fill-screen relative isolate text-fg">
-      <FeedIllustration />
       {heading}
       <div className="mb-6 flex flex-wrap items-center justify-end gap-2">
         {demoButton}
